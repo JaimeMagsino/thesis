@@ -1,0 +1,283 @@
+// ─────────────────────────────────────────────
+// panel.js
+// Builds the citation sidebar panel DOM,
+// wires up tabs, sort menu, toggle, and add button.
+// Depends on: citations.js, forms.js, utils.js
+// ─────────────────────────────────────────────
+
+let storedSecondaryWidth = 0;
+
+// ── Panel construction ────────────────────────
+
+function insertCitationButtons() {
+    const secondary = _getSecondaryColumn();
+    if (!secondary) { console.log('[panel] Secondary element not found'); return; }
+
+    storedSecondaryWidth = secondary.offsetWidth;
+
+    const panel = document.createElement('div');
+    panel.id        = 'citation-controls';
+    panel.className = 'citation-controls';
+    panel.style.width = storedSecondaryWidth + 'px';
+
+    panel.innerHTML = `
+        <div class="extension-header">
+            <button id="toggle-extension" class="toggle-extension-btn">
+                <span class="toggle-icon">▼</span>
+            </button>
+            <div class="button-container">
+                <button id="citation-requests-btn" class="tab-btn">
+                    Citation Requests
+                    <span class="tab-counter" id="requests-counter">0</span>
+                </button>
+                <button id="citations-btn" class="tab-btn">
+                    Citations
+                    <span class="tab-counter" id="citations-counter">0</span>
+                </button>
+            </div>
+        </div>
+        <div id="extension-content" class="extension-content">
+            <div id="citation-title-container" class="header-container">
+                <h3 id="citation-title" class="section-title">Citations</h3>
+            </div>
+            <div class="header-actions">
+                <button id="add-item-btn" class="add-btn">+ Add Citation</button>
+                <div class="sort-container">
+                    <button class="sort-button">
+                        <span class="sort-icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24">
+                                <path d="M21,6H3V5h18V6z M15,11H3v1h12V11z M9,17H3v1h6V17z" fill="currentColor"/>
+                            </svg>
+                        </span>
+                        <span class="sort-text">Sort by</span>
+                        <span class="sort-caret">
+                            <svg viewBox="0 0 24 24" width="24" height="24">
+                                <path d="M7 10l5 5 5-5z" fill="currentColor"/>
+                            </svg>
+                        </span>
+                    </button>
+                    <div class="sort-menu" style="display:none;">
+                        <button class="sort-menu-item" data-value="upvotes">
+                            <span class="sort-menu-text">Most Upvoted</span>
+                            <span class="sort-check">✓</span>
+                        </button>
+                        <button class="sort-menu-item" data-value="recent">
+                            <span class="sort-menu-text">Newest first</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="citations-scroll-container">
+                <div id="add-form-container" style="display:none;"></div>
+                <div id="citations-container"></div>
+                <div id="citation-requests-container" style="display:none;"></div>
+            </div>
+        </div>
+    `;
+
+    secondary.prepend(panel);
+    _wireResizeObserver(secondary, panel);
+    _wireToggle();
+    _wireTabs();
+    _wireAddButton();
+    _wireSortMenu();
+
+    // Load initial data then start polling
+    document.getElementById('citations-btn').classList.add('active');
+    document.getElementById('citations-container').style.display = 'block';
+    loadCitations();
+    startPolling();
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopPolling();
+        else startPolling();
+    });
+}
+
+// ── Theater mode ──────────────────────────────
+
+function _isTheaterMode() {
+    const flexy = document.querySelector('ytd-watch-flexy');
+    if (!flexy) return false;
+
+    if (flexy.hasAttribute('theater')) return true;
+    if (flexy.classList.contains('theater-mode') ||
+        flexy.classList.contains('ytd-watch-flexy--theater')) return true;
+
+    const player = document.querySelector('#ytd-player, #movie_player');
+    if (player && player.getBoundingClientRect().width > window.innerWidth * 0.75) return true;
+
+    return false;
+}
+
+function _getSecondaryColumn() {
+    return (
+        document.querySelector('div#secondary.style-scope.ytd-watch-flexy') ||
+        document.querySelector('#secondary') ||
+        document.querySelector('ytd-watch-flexy [id="secondary"]') ||
+        null
+    );
+}
+
+function _getPlayerContainer() {
+    return (
+        document.querySelector('#ytd-player') ||
+        document.querySelector('#movie_player') ||
+        document.querySelector('ytd-player') ||
+        null
+    );
+}
+
+function observeTheaterMode() {
+    const ytdWatchFlexy = document.querySelector('ytd-watch-flexy');
+    if (!ytdWatchFlexy) {
+        console.warn('[panel] ytd-watch-flexy not found — theater mode observation skipped');
+        return;
+    }
+
+    new MutationObserver(() => {
+        const isTheater = _isTheaterMode();
+        const ccDiv     = document.getElementById('citation-controls');
+        if (!ccDiv) return;
+
+        const secondary = _getSecondaryColumn();
+        if (!secondary) {
+            console.warn('[panel] Could not find secondary column');
+            return;
+        }
+
+        // Always keep panel inside #secondary — just toggle sticky pinning
+        secondary.insertBefore(ccDiv, secondary.firstChild);
+        if (isTheater) {
+            ccDiv.classList.add('theater-mode');
+            ccDiv.style.position = 'relative'; 
+            ccDiv.style.top = 'auto';   
+        } else {
+            ccDiv.classList.remove('theater-mode');
+            ccDiv.style.cssText = '';
+        }
+        ccDiv.style.width = storedSecondaryWidth + 'px';
+    }).observe(ytdWatchFlexy, {
+        attributes: true,
+        attributeFilter: ['theater', 'class'],
+    });
+}
+
+// ── Private wiring helpers ────────────────────
+
+function _wireResizeObserver(secondary, panel) {
+    new ResizeObserver(entries => {
+        for (const entry of entries) {
+            if (entry.target === secondary) {
+                storedSecondaryWidth = entry.target.offsetWidth;
+                panel.style.width    = storedSecondaryWidth + 'px';
+            }
+        }
+    }).observe(secondary);
+}
+
+function _wireToggle() {
+    const toggleBtn      = document.getElementById('toggle-extension');
+    const content        = document.getElementById('extension-content');
+    const icon           = toggleBtn.querySelector('.toggle-icon');
+    const tabBtns        = document.querySelectorAll('.tab-btn');
+
+    toggleBtn.addEventListener('click', () => {
+        const collapsed = content.style.display === 'none';
+        content.style.display = collapsed ? 'block' : 'none';
+        icon.textContent      = collapsed ? '▼' : '▶';
+        tabBtns.forEach(btn => {
+            btn.style.pointerEvents = collapsed ? 'auto' : 'none';
+            btn.classList.toggle('disabled', !collapsed);
+        });
+        if (collapsed) startPolling();
+        else stopPolling();
+    });
+}
+
+function _wireTabs() {
+    document.getElementById('citations-btn').addEventListener('click', function () {
+        if (this.classList.contains('disabled')) return;
+        this.classList.add('active');
+        document.getElementById('citation-requests-btn').classList.remove('active');
+        document.getElementById('citation-title').textContent = 'Citations';
+        document.getElementById('citations-container').style.display = 'block';
+        document.getElementById('citation-requests-container').style.display = 'none';
+        document.getElementById('add-item-btn').textContent = '+ Add Citation';
+        document.getElementById('add-form-container').style.display = 'none';
+        // silent=true when data is already in memory — no skeleton flash on tab switch
+        loadCitations(1, currentCitations.length > 0);
+    });
+
+    document.getElementById('citation-requests-btn').addEventListener('click', function () {
+        if (this.classList.contains('disabled')) return;
+        this.classList.add('active');
+        document.getElementById('citations-btn').classList.remove('active');
+        document.getElementById('citation-title').textContent = 'Citation Requests';
+        document.getElementById('citations-container').style.display = 'none';
+        document.getElementById('citation-requests-container').style.display = 'block';
+        document.getElementById('add-item-btn').textContent = '+ Add Request';
+        document.getElementById('add-form-container').style.display = 'none';
+        loadCitationRequests(1, currentRequests.length > 0);
+    });
+}
+
+function _wireAddButton() {
+    document.getElementById('add-item-btn').addEventListener('click', () => {
+        const formContainer  = document.getElementById('add-form-container');
+        const addBtn         = document.getElementById('add-item-btn');
+        const isRequestsTab  = document.getElementById('citation-requests-container').style.display === 'block';
+
+        if (formContainer.style.display === 'none') {
+            formContainer.style.display = 'block';
+            addBtn.textContent = isRequestsTab ? '- Add Request' : '- Add Citation';
+            if (isRequestsTab) {
+                loadPage('forms/youtube_extension_request.html', 'add-form-container', initializeRequestForm);
+            } else {
+                loadPage('forms/youtube_extension_citation.html', 'add-form-container', initializeCitationForm);
+            }
+        } else {
+            formContainer.style.display = 'none';
+            addBtn.textContent = isRequestsTab ? '+ Add Request' : '+ Add Citation';
+        }
+    });
+}
+
+function _wireSortMenu() {
+    const sortBtn  = document.querySelector('.sort-button');
+    const sortMenu = document.querySelector('.sort-menu');
+
+    sortBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        const visible = sortMenu.style.display === 'block';
+        sortMenu.style.display = visible ? 'none' : 'block';
+        sortBtn.classList.toggle('active', !visible);
+    });
+
+    sortMenu.addEventListener('click', e => {
+        const item = e.target.closest('.sort-menu-item');
+        if (!item) return;
+
+        currentSortOption = item.dataset.value;
+
+        sortMenu.querySelectorAll('.sort-menu-item').forEach(el => {
+            el.innerHTML = `
+                <span class="sort-menu-text">${el.dataset.value === 'upvotes' ? 'Most Upvoted' : 'Newest first'}</span>
+                ${el.dataset.value === currentSortOption ? '<span class="sort-check">✓</span>' : ''}
+            `;
+        });
+
+        sortMenu.style.display = 'none';
+        sortBtn.classList.remove('active');
+
+        // Re-sort in-memory — no network call, no skeleton flash
+        debouncedSortAndUpdate();
+    });
+
+    document.addEventListener('click', e => {
+        if (!e.target.closest('.sort-container')) {
+            sortMenu.style.display = 'none';
+            sortBtn.classList.remove('active');
+        }
+    });
+}
