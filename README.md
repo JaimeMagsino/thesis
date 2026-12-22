@@ -45,7 +45,7 @@ Write times as `HH:MM:SS`, for example `00:01:23`. The end must be after the sta
 
 ### Respond to a request
 
-Click **Respond** on a request. The citation form opens with the title and times already filled in, and shows the text of the request. Add a source link and your response, then submit. Your response is saved in the **Citations** tab, together with the text of the request. The request also stays in its own list.
+Click **Respond** on a request. The citation form opens with the title and times already filled in, and shows the text of the request. Add a source link and your response, then submit. Your response is saved in the **Citations** tab, together with the text of the request. The request stays in its own list, with an **Answered** label for as long as it has at least one response. Responses added before this label existed are not linked to their request, so they do not count.
 
 ### Vote
 
@@ -71,6 +71,10 @@ The category appears as a label on the citation or request, except for Uncategor
 
 Open the sort menu at the top right of the panel, which shows the current order, and choose **Most Upvoted** or **Newest first**. Items for the moment you are watching always appear first, under **Current Timestamps**. Click a time on any item to play the video from there.
 
+### Citations on the progress bar
+
+Green markers on the video's progress bar show which parts of the video have citations. Requests are not marked. The markers do not get in the way of clicking or dragging the bar, and they are not shown on live streams. The blue range is different: it marks the segment you are recording or using in a form.
+
 ### Record a segment
 
 Instead of typing the times, you can mark them while you watch:
@@ -85,11 +89,11 @@ You can record several segments. Click a segment's times to play it, or **Delete
 
 Click **Report** on a citation or request, select a reason, add details if you want, and click **Submit Report**. Reports are saved in the database. The extension has no screen for reviewing them.
 
-### Delete your own citation
+### Delete your own citations and requests
 
-Click **Delete** on a citation you added, then confirm. This cannot be undone. The button appears only in the browser you used to add the citation, because the extension recognizes the browser, not your YouTube account. You cannot delete the citation from another browser, or after removing the extension and installing it again. Citations added before this check existed have no owner and cannot be deleted from the extension.
+Click **Delete** on a citation or request you added, then confirm. This cannot be undone. The button appears only in the browser you used to add it, because the extension recognizes the browser, not your YouTube account. You cannot delete it from another browser, or after removing the extension and installing it again. Citations and requests added before this check existed have no owner and cannot be deleted from the extension.
 
-Requests cannot be deleted from the extension.
+Deleting a request does not delete the responses to it. They stay in the **Citations** tab, together with the text of the request.
 
 ## How the code is organized
 
@@ -123,7 +127,7 @@ The scripts in `content/` send messages to `background.js`, which talks to the d
 | `categories.js` | Category picker, labels and filter |
 | `voting.js` | Up and down votes |
 | `report.js` | Report window |
-| `list.js` | Loads, sorts and shows citations and requests; deletes citations |
+| `list.js` | Loads, sorts and shows citations and requests; deletes your own |
 | `forms.js` | Opens, checks and submits the forms; handles responses to requests |
 | `recording.js` | Record button and recorded segments |
 | `panel.js` | Panel layout, tabs, sort menu and theater mode |
@@ -141,15 +145,24 @@ You need a current LTS version of [Node.js](https://nodejs.org). In the project 
 npm test
 ```
 
-You do not need to run `npm install`. The tests use Node's built-in test runner and a fake database held in memory, so they never touch the real one. They cover the database code in `background.js`, the time checks in `content/forms.js` and the helpers in `content/utils.js`. They do not open a browser, so check changes to the panel by hand on YouTube.
+You do not need to run `npm install`. The tests use Node's built-in test runner and a fake database held in memory, so they never touch the real one. They cover the database code in `background.js`, the time checks in `content/forms.js` and the helpers in `content/utils.js`. They do not open a browser.
 
-The database rules have their own tests, which `npm test` skips. They run the extension's database code against a local copy of Firestore, not the real database. You need Java, and an internet connection the first time, because the command downloads Firebase's tools:
+The database rules have their own tests, which `npm test` skips. They run the extension's database code against a local copy of Firestore, not the real database. You need Java 25 or newer, and an internet connection the first time, because the command downloads Firebase's tools:
 
 ```
 npm run test:rules
 ```
 
-GitHub also runs `npm test` on every pull request and every push to `main`.
+The browser tests in `e2e/` load the extension in a real browser and try the main things people do in the panel: reading the lists, adding a citation or request, responding, voting and deleting. They use a fake watch page and a fake database, so they never touch YouTube or the real database. Install the test tool once, then run them:
+
+```
+npm install
+npm run test:e2e
+```
+
+On Windows they use Microsoft Edge, which is already installed. On other systems, run `npx playwright install chromium` once first. To use another browser, set the environment variable `E2E_BROWSER` to `msedge` or `chromium`. The fake page only has the parts of YouTube that the extension needs, so still check changes to the panel by hand on YouTube.
+
+GitHub runs `npm test` and `npm run test:rules` on every pull request and every push to `main`. The browser tests only run on your own computer.
 
 ## Disclaimer
 
