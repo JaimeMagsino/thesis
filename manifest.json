@@ -23,7 +23,22 @@
     "content_scripts": [
         {
             "matches": ["*://www.youtube.com/*"],
-            "js": ["content.js"],
+            "js": [
+                "content/utils.js",
+                "content/state.js",
+                "content/styles.js",
+                "content/dialogs.js",
+                "content/username.js",
+                "content/timeline.js",
+                "content/categories.js",
+                "content/voting.js",
+                "content/report.js",
+                "content/list.js",
+                "content/forms.js",
+                "content/recording.js",
+                "content/panel.js",
+                "content/main.js"
+            ],
             "css": ["youtube_extension_style.css"]
         }
     ],

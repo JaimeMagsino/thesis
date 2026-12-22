@@ -6,13 +6,11 @@ const FIRESTORE_URL = `https://firestore.googleapis.com/v1/projects/${config.fir
 
 // Helper function to make authenticated requests to Firestore
 async function firestoreRequest(collection, docId = null, method = 'GET', data = null) {
-    let url = `${FIRESTORE_URL}/${collection}`;
+    let url = `${FIRESTORE_URL}/${encodeURIComponent(collection)}`;
     if (docId) {
-        url += `/${docId}`;
+        url += `/${encodeURIComponent(docId)}`;
     }
     url += `?key=${config.firebase.apiKey}`;
-
-    console.log('Making Firestore request:', { url, method, data });
 
     const options = {
         method,
@@ -55,7 +53,6 @@ async function firestoreRequest(collection, docId = null, method = 'GET', data =
         }
 
         options.body = JSON.stringify(firestoreData);
-        console.log('Request body:', options.body);
     }
 
     try {
@@ -73,12 +70,49 @@ async function firestoreRequest(collection, docId = null, method = 'GET', data =
 
         // Parse the response text as JSON
         const responseData = responseText ? JSON.parse(responseText) : {};
-        console.log('Firestore response:', responseData);
         return responseData;
     } catch (error) {
         console.error('Error in firestoreRequest:', error);
         throw error;
     }
+}
+
+// Firestore returns long lists in pages, so keep asking until there are no more.
+async function listDocuments(collection) {
+    const documents = [];
+    let pageToken = '';
+    do {
+        const params = new URLSearchParams({ pageSize: '300', key: config.firebase.apiKey });
+        if (pageToken) params.set('pageToken', pageToken);
+        const response = await fetch(`${FIRESTORE_URL}/${encodeURIComponent(collection)}?${params}`);
+        if (!response.ok) throw new Error(`Firestore request failed: ${await response.text()}`);
+        const page = await response.json();
+        documents.push(...(page.documents || []));
+        pageToken = page.nextPageToken || '';
+    } while (pageToken);
+    return documents;
+}
+
+// Adds to a document's voteScore inside Firestore, so votes made at the same moment all count.
+// Returns the new score.
+async function addToVoteScore(collection, docId, amount) {
+    const document = `${FIRESTORE_URL.split('/v1/')[1]}/${collection}/${docId}`;
+    const response = await fetch(`${FIRESTORE_URL}:commit?key=${config.firebase.apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            writes: [{
+                transform: {
+                    document,
+                    fieldTransforms: [{ fieldPath: 'voteScore', increment: { integerValue: String(amount) } }]
+                },
+                currentDocument: { exists: true }
+            }]
+        })
+    });
+    if (!response.ok) throw new Error(`Firestore request failed: ${await response.text()}`);
+    const { writeResults } = await response.json();
+    return Number(writeResults[0].transformResults[0].integerValue);
 }
 
 // Helper function to convert Firestore response to regular object
@@ -152,15 +186,10 @@ async function migrateCitationData(videoId, docId, oldData) {
 async function migrateAllCitations(videoId) {
     try {
         console.log('Starting bulk migration for video:', videoId);
-        const result = await firestoreRequest(`citations_${videoId}`);
-        
-        if (!result.documents) {
-            console.log('No documents to migrate');
-            return { success: true, migratedCount: 0 };
-        }
+        const documents = await listDocuments(`citations_${videoId}`);
 
         let migratedCount = 0;
-        for (const doc of result.documents) {
+        for (const doc of documents) {
             const data = convertFromFirestore(doc);
             const docId = doc.name.split('/').pop();
             
@@ -208,11 +237,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             sendResponse({ success: false, error: 'Video ID is required' });
             return true;
         }
-        if (request.itemType === 'citation') {
-            handleUpdateCitationVotes(request.videoId, request.itemId, request.voteType).then(sendResponse);
-        } else {
-            handleUpdateRequestVotes(request.videoId, request.itemId, request.voteType).then(sendResponse);
-        }
+        handleUpdateVotes(request.videoId, request.itemId, request.itemType, request.voteType).then(sendResponse);
         return true;
     }
     if (request.type === 'getUserVotes') {
@@ -264,10 +289,10 @@ async function handleGetCitations(videoId) {
     try {
         console.log('Getting citations for video:', videoId);
         // List all documents in the video's citations collection
-        const result = await firestoreRequest(`citations_${videoId}`);
+        const documents = await listDocuments(`citations_${videoId}`);
         
         // Convert Firestore documents to regular objects and handle migration
-        const citations = result.documents ? await Promise.all(result.documents.map(async doc => {
+        const citations = await Promise.all(documents.map(async doc => {
             const data = convertFromFirestore(doc);
             const docId = doc.name.split('/').pop();
             
@@ -283,7 +308,7 @@ async function handleGetCitations(videoId) {
                 id: docId,
                 ...data
             };
-        })) : [];
+        }));
 
         // Sort by timestamp descending
         citations.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
@@ -318,14 +343,11 @@ async function handleGetRequests(videoId) {
     try {
         console.log('Getting requests for video:', videoId);
         // List all documents in the video's requests collection
-        const result = await firestoreRequest(`requests_${videoId}`);
-        console.log('Raw Firestore response:', JSON.stringify(result, null, 2));
+        const documents = await listDocuments(`requests_${videoId}`);
         
         // Convert Firestore documents to regular objects
-        const requests = result.documents ? result.documents.map(doc => {
-            console.log('Processing doc:', JSON.stringify(doc, null, 2));
+        const requests = documents.map(doc => {
             const data = convertFromFirestore(doc);
-            console.log('Converted data:', JSON.stringify(data, null, 2));
             
             // Ensure dateAdded is valid
             if (!data.dateAdded) {
@@ -349,7 +371,7 @@ async function handleGetRequests(videoId) {
                 ...data,
                 voteScore: data.voteScore || 0 // Ensure voteScore exists
             };
-        }) : [];
+        });
 
         // Sort by dateAdded descending, with error handling
         requests.sort((a, b) => {
@@ -361,7 +383,6 @@ async function handleGetRequests(videoId) {
             }
         });
 
-        console.log('Processed and sorted requests:', JSON.stringify(requests, null, 2));
         return { success: true, requests };
     } catch (error) {
         console.error('Error getting requests:', error);
@@ -369,59 +390,35 @@ async function handleGetRequests(videoId) {
     }
 }
 
-async function handleUpdateCitationVotes(videoId, citationId, voteType) {
+// Votes run one at a time, so quick double clicks can't be counted twice.
+let voteQueue = Promise.resolve();
+
+function handleUpdateVotes(videoId, itemId, itemType, voteType) {
+    const result = voteQueue.then(() => updateVote(videoId, itemId, itemType, voteType));
+    voteQueue = result;
+    return result;
+}
+
+async function updateVote(videoId, itemId, itemType, voteType) {
     try {
-        if (!videoId) {
-            throw new Error('Video ID is required');
-        }
+        const isCitation = itemType === 'citation';
+        const storageKey = `${isCitation ? 'citation' : 'request'}_votes_${videoId}`;
+        const userVotes = (await chrome.storage.local.get(storageKey))[storageKey] || {};
 
-        // Get current citation data
-        const citation = await firestoreRequest(`citations_${videoId}`, citationId);
-        if (!citation) {
-            throw new Error('Citation not found');
-        }
+        const value = vote => (vote === 'up' ? 1 : vote === 'down' ? -1 : 0);
+        const previousVote = userVotes[itemId] || null;
+        const newVote = voteType === previousVote ? null : voteType; // voting the same way again removes the vote
+        const newScore = await addToVoteScore(
+            `${isCitation ? 'citations' : 'requests'}_${videoId}`, itemId, value(newVote) - value(previousVote)
+        );
 
-        // Get current user votes
-        const userVotes = await new Promise(resolve => {
-            chrome.storage.local.get(`citation_votes_${videoId}`, result => {
-                resolve(result[`citation_votes_${videoId}`] || {});
-            });
-        });
+        if (newVote) userVotes[itemId] = newVote;
+        else delete userVotes[itemId];
+        await chrome.storage.local.set({ [storageKey]: userVotes });
 
-        // Calculate new vote score
-        const currentVote = userVotes[citationId];
-        const currentCitation = convertFromFirestore(citation);
-        let voteScore = currentCitation.voteScore || 0;
-
-        if (voteType === currentVote) {
-            // Remove vote
-            voteScore += (voteType === 'up' ? -1 : 1);
-            delete userVotes[citationId];
-        } else {
-            // Add/change vote
-            if (currentVote) {
-                // Remove previous vote
-                voteScore += (currentVote === 'up' ? -1 : 1);
-            }
-            // Add new vote
-            voteScore += (voteType === 'up' ? 1 : -1);
-            userVotes[citationId] = voteType;
-        }
-
-        // Update citation in Firestore - only update the voteScore field
-        await firestoreRequest(`citations_${videoId}`, citationId, 'PATCH', { 
-            ...currentCitation,
-            voteScore 
-        });
-
-        // Save updated votes to local storage
-        await new Promise(resolve => {
-            chrome.storage.local.set({ [`citation_votes_${videoId}`]: userVotes }, resolve);
-        });
-
-        return { success: true, newScore: voteScore, newVote: userVotes[citationId] || null };
+        return { success: true, newScore, newVote };
     } catch (error) {
-        console.error('Error updating citation vote:', error);
+        console.error(`Error updating ${itemType} vote:`, error);
         return { success: false, error: error.message };
     }
 }
@@ -442,69 +439,19 @@ async function handleGetUserVotes(videoId, itemType = 'citation') {
     }
 }
 
-async function handleUpdateRequestVotes(videoId, requestId, voteType) {
-    try {
-        if (!videoId) {
-            throw new Error('Video ID is required');
-        }
-
-        // Get the request document
-        const request = await firestoreRequest(`requests_${videoId}`, requestId);
-        if (!request) {
-            throw new Error('Request not found');
-        }
-
-        // Get current user votes
-        const userVotes = await new Promise(resolve => {
-            chrome.storage.local.get(`request_votes_${videoId}`, result => {
-                resolve(result[`request_votes_${videoId}`] || {});
-            });
-        });
-
-        // Calculate new vote score
-        const currentVote = userVotes[requestId];
-        const currentRequest = convertFromFirestore(request);
-        let voteScore = currentRequest.voteScore || 0;
-
-        if (voteType === currentVote) {
-            // Remove vote
-            voteScore += (voteType === 'up' ? -1 : 1);
-            delete userVotes[requestId];
-        } else {
-            // Add/change vote
-            if (currentVote) {
-                // Remove previous vote
-                voteScore += (currentVote === 'up' ? -1 : 1);
-            }
-            // Add new vote
-            voteScore += (voteType === 'up' ? 1 : -1);
-            userVotes[requestId] = voteType;
-        }
-
-        // Update request in Firestore - preserve all fields and update voteScore
-        await firestoreRequest(`requests_${videoId}`, requestId, 'PATCH', {
-            ...currentRequest,
-            voteScore
-        });
-
-        // Save updated votes to local storage
-        await new Promise(resolve => {
-            chrome.storage.local.set({ [`request_votes_${videoId}`]: userVotes }, resolve);
-        });
-
-        return { success: true, newScore: voteScore, newVote: userVotes[requestId] || null };
-    } catch (error) {
-        console.error('Error updating request vote:', error);
-        return { success: false, error: error.message };
-    }
-}
-
 // Function to handle citation deletion
 async function handleDeleteCitation(citationId, videoId) {
     try {
         console.log('Deleting citation:', citationId, 'from video:', videoId);
         
-        // Delete the citation document directly
+        // Only the author may delete. This guards the extension itself; the Firestore rules must
+        // enforce it too, because anyone can call the database directly.
+        const { youtubeUsername } = await chrome.storage.local.get('youtubeUsername');
+        const citation = convertFromFirestore(await firestoreRequest(`citations_${videoId}`, citationId));
+        if (!youtubeUsername || citation?.username !== youtubeUsername) {
+            throw new Error('You can only delete your own citations.');
+        }
+
         await firestoreRequest(`citations_${videoId}`, citationId, 'DELETE');
         
         console.log('Citation deleted successfully');
