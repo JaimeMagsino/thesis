@@ -542,7 +542,8 @@ injectStyles(`
         overflow-x: hidden;
     }
 
-    #citation-controls * {
+    #citation-controls *,
+    .report-dialog * {
         box-sizing: border-box;
     }
 
