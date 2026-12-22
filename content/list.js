@@ -40,6 +40,7 @@ async function loadCitations() {
         if (JSON.stringify(next) !== JSON.stringify(currentCitations)) {
             currentCitations = next;
             renderCitations();
+            updateAnsweredLabels();
         }
     } catch (error) {
         console.error('Error loading citations:', error);
@@ -84,6 +85,19 @@ function renderCitations() {
 
 function renderRequests() {
     renderList('citation-requests-container', currentRequests, createRequestElement, 'No citation requests available.');
+}
+
+// A request is answered when a loaded citation is linked to it. Responses from before links were
+// saved have no requestId, so they don't count.
+function isAnswered(requestId) {
+    return (currentCitations || []).some(citation => citation.requestId === requestId);
+}
+
+// Citations can load or change after the requests are drawn. This leaves the cards in place.
+function updateAnsweredLabels() {
+    document.querySelectorAll('#citation-requests-container .answered-badge').forEach(label => {
+        label.hidden = !isAnswered(label.dataset.requestId);
+    });
 }
 
 // Redraws both lists, e.g. after changing the sort order or filter.
@@ -238,9 +252,19 @@ function createRequestElement(request) {
     const card = createCard(request, 'request', {
         title: request.title || 'Untitled Request',
         body: `<div class="request-description">${escapeHtml(request.reason)}</div>`,
-        buttons: '<button class="action-btn respond-btn" title="Respond with Citation">Respond</button>'
+        buttons: `
+            <button class="action-btn respond-btn" title="Respond with Citation">Respond</button>
+            ${request.isOwn ? '<button class="action-btn delete-btn" title="Delete request">Delete</button>' : ''}`
     });
+    const answered = document.createElement('span');
+    answered.className = 'category-badge answered-badge';
+    answered.textContent = 'Answered';
+    answered.dataset.requestId = request.id;
+    answered.hidden = !isAnswered(request.id);
+    card.querySelector('.request-meta').append(answered);
+
     card.querySelector('.respond-btn').addEventListener('click', () => respondWithCitation(request));
+    card.querySelector('.delete-btn')?.addEventListener('click', () => deleteRequest(request.id));
     return card;
 }
 
@@ -258,5 +282,22 @@ async function deleteCitation(citationId) {
     } catch (error) {
         console.error('Error deleting citation:', error);
         showToast(error.message || 'Failed to delete citation. Please try again.', 'error');
+    }
+}
+
+async function deleteRequest(requestId) {
+    const confirmed = await showConfirm(
+        'Are you sure you want to delete this request? Responses to it will stay in the Citations tab. This action cannot be undone.',
+        { confirmText: 'Delete', danger: true }
+    );
+    if (!confirmed) return;
+
+    try {
+        await sendToBackground({ type: 'deleteRequest', requestId, videoId: getVideoId() });
+        showToast('Request deleted.', 'success');
+        loadCitationRequests();
+    } catch (error) {
+        console.error('Error deleting request:', error);
+        showToast(error.message || 'Failed to delete request. Please try again.', 'error');
     }
 }

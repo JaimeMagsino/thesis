@@ -234,11 +234,59 @@ test('only the browser that added a citation can delete it', options, async () =
     assert.strictEqual((await author.send({ type: 'deleteCitation', citationId: id, videoId })).success, true);
 });
 
-test('requests cannot be deleted', options, async () => {
+test('only the browser that added a request can delete it', options, async () => {
     const videoId = newVideo();
     const author = newBrowser();
     const id = await add(author, request(videoId));
-    assert.strictEqual(await direct(author, `requests_${videoId}/${id}`, 'DELETE'), 403);
+    const path = `requests_${videoId}/${id}`;
+
+    assert.strictEqual(await direct(null, path, 'DELETE'), 403);
+    assert.strictEqual(await direct(newBrowser(), path, 'DELETE'), 403);
+    const refused = await newBrowser().send({ type: 'deleteRequest', requestId: id, videoId });
+    assert.strictEqual(refused.success, false);
+    const result = await author.send({ type: 'deleteRequest', requestId: id, videoId });
+    assert.strictEqual(result.success, true, result.error);
+    assert.deepEqual([...(await author.send({ type: 'getCitationRequests', videoId })).requests], []);
+});
+
+test('old requests without an owner can be read and voted on, but not deleted', options, async () => {
+    const videoId = newVideo();
+    await asAdmin(`requests_${videoId}/old`, {
+        method: 'PATCH', body: JSON.stringify({ fields: { title: { stringValue: 'Old' }, username: { stringValue: '@me' } } })
+    });
+    const browser = newBrowser();
+    assert.strictEqual((await vote(browser, videoId, 'old', 'up', 'request')).newScore, 1);
+    assert.strictEqual((await browser.send({ type: 'deleteRequest', requestId: 'old', videoId })).success, false);
+    const { requests } = await browser.send({ type: 'getCitationRequests', videoId });
+    assert.deepEqual([requests.length, requests[0].isOwn], [1, false]);
+});
+
+test('a citation may name the request it answers, but does not have to', options, async () => {
+    const videoId = newVideo();
+    const browser = newBrowser();
+    const requestId = await add(newBrowser(), request(videoId));
+    await add(browser, citation(videoId, { requestId }));
+    await add(browser, citation(videoId, { requestId: 'x'.repeat(100) }));
+    const id = await add(browser, citation(videoId)); // like extension copies from before the field
+
+    const { fields } = await asAdmin(`citations_${videoId}/${id}`);
+    assert.ok(!('requestId' in fields));
+    const bad = {
+        'empty': { stringValue: '' },
+        'too long': { stringValue: 'x'.repeat(101) },
+        'number': { integerValue: '5' },
+        'null': { nullValue: null },
+        'list': { arrayValue: { values: [{ stringValue: 'x' }] } }
+    };
+    for (const [name, value] of Object.entries(bad)) {
+        assert.strictEqual(await direct(browser, `citations_${videoId}`, 'POST', { ...fields, requestId: value }), 403, name);
+    }
+
+    // Only citations have the field, and it can't be changed later.
+    const result = await browser.send({ type: 'addRequest', data: request(videoId, { requestId }) });
+    assert.strictEqual(result.success, false);
+    const mask = `citations_${videoId}/${id}?updateMask.fieldPaths=requestId`;
+    assert.strictEqual(await direct(browser, mask, 'PATCH', { requestId: { stringValue: requestId } }), 403);
 });
 
 test('nothing but the score can be changed, and only by a vote', options, async () => {

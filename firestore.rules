@@ -82,8 +82,10 @@ service cloud.firestore {
       function isValidCitation(data) {
         let fields = ['videoId', 'citationTitle', 'source', 'description', 'username', 'category',
           'timestampStart', 'timestampEnd', 'dateAdded', 'timestamp', 'voteScore', 'ownerUid'];
-        return data.keys().hasOnly(fields)
+        return data.keys().hasOnly(fields.concat(['requestId']))
           && data.keys().hasAll(fields)
+          // Only responses have this: the ID of the request they answer.
+          && (!('requestId' in data) || isText(data.requestId, 100))
           && collection == 'citations_' + data.videoId
           && isValidItem(data)
           && isText(data.citationTitle, 300)
@@ -131,8 +133,8 @@ service cloud.firestore {
 
       allow update: if signedIn() && (isCitations() || isRequests()) && isVote(collection, id);
 
-      // Citations from before sign-in was added have no owner, so only the console can delete them.
-      allow delete: if signedIn() && isCitations()
+      // Items from before sign-in was added have no owner, so only the console can delete them.
+      allow delete: if signedIn() && (isCitations() || isRequests())
         && resource.data.get('ownerUid', null) == request.auth.uid;
 
       // One vote per person: each vote is named after the person it belongs to.

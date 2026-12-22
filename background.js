@@ -221,7 +221,6 @@ function convertFromFirestore(firestoreDoc) {
 
 // Listen for messages from content script
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-    console.log('Received message:', request);
     if (request.type === 'addCitation') {
         handleAddCitation(request.data).then(sendResponse);
         return true;
@@ -250,8 +249,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         handleGetUserVotes(request.videoId, request.itemType).then(sendResponse);
         return true;
     }
-    if (request.type === 'deleteCitation') {
-        handleDeleteCitation(request.citationId, request.videoId)
+    if (request.type === 'deleteCitation' || request.type === 'deleteRequest') {
+        const isCitation = request.type === 'deleteCitation';
+        handleDeleteItem(
+            `${isCitation ? 'citations' : 'requests'}_${request.videoId}`,
+            isCitation ? request.citationId : request.requestId
+        )
             .then(result => sendResponse(result))
             .catch(error => sendResponse({ success: false, error: error.message }));
         return true; // Will respond asynchronously
@@ -266,7 +269,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 async function handleAddCitation(data) {
     try {
-        console.log('Adding citation:', data);
         // Ensure source is properly handled
         const citation = {
             ...data,
@@ -276,11 +278,8 @@ async function handleAddCitation(data) {
             ownerUid: (await getAuth()).uid
         };
         
-        console.log('Processed citation data:', citation); // Debug log
-        
         const result = await firestoreRequest(`citations_${data.videoId}`, null, 'POST', citation);
         const docId = result.name.split('/').pop();
-        console.log('Citation added successfully:', docId);
         return { success: true, id: docId };
     } catch (error) {
         console.error('Error adding citation:', error);
@@ -290,7 +289,6 @@ async function handleAddCitation(data) {
 
 async function handleGetCitations(videoId) {
     try {
-        console.log('Getting citations for video:', videoId);
         // List all documents in the video's citations collection
         const documents = await listDocuments(`citations_${videoId}`);
         
@@ -317,7 +315,6 @@ async function handleGetCitations(videoId) {
         // Sort by timestamp descending
         citations.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-        console.log('Found citations:', citations.length);
         return { success: true, citations };
     } catch (error) {
         console.error('Error getting citations:', error);
@@ -327,7 +324,6 @@ async function handleGetCitations(videoId) {
 
 async function handleAddRequest(data) {
     try {
-        console.log('Adding request:', data);
         const request = {
             ...data,
             voteScore: 0, // Initialize vote score
@@ -336,7 +332,6 @@ async function handleAddRequest(data) {
         
         const result = await firestoreRequest(`requests_${data.videoId}`, null, 'POST', request);
         const docId = result.name.split('/').pop();
-        console.log('Request added successfully:', docId);
         return { success: true, id: docId };
     } catch (error) {
         console.error('Error adding request:', error);
@@ -346,10 +341,11 @@ async function handleAddRequest(data) {
 
 async function handleGetRequests(videoId) {
     try {
-        console.log('Getting requests for video:', videoId);
         // List all documents in the video's requests collection
         const documents = await listDocuments(`requests_${videoId}`);
-        
+
+        const { firebaseAuth } = await chrome.storage.local.get('firebaseAuth');
+
         // Convert Firestore documents to regular objects
         const requests = documents.map(doc => {
             const data = convertFromFirestore(doc);
@@ -374,7 +370,8 @@ async function handleGetRequests(videoId) {
             return {
                 ...data,
                 id: doc.name.split('/').pop(), // after data, so a stored "id" field can't replace it
-                voteScore: data.voteScore || 0 // Ensure voteScore exists
+                voteScore: data.voteScore || 0, // Ensure voteScore exists
+                isOwn: !!firebaseAuth && data.ownerUid === firebaseAuth.uid
             };
         });
 
@@ -435,7 +432,6 @@ async function updateVote(videoId, itemId, itemType, voteType) {
 
 async function handleGetUserVotes(videoId, itemType = 'citation') {
     try {
-        console.log(`Getting ${itemType} votes for video:`, videoId);
         const { firebaseAuth } = await chrome.storage.local.get('firebaseAuth');
         const storageKey = votesKey(itemType, firebaseAuth?.uid, videoId);
         const votes = (await chrome.storage.local.get(storageKey))[storageKey] || {};
@@ -446,26 +442,19 @@ async function handleGetUserVotes(videoId, itemType = 'citation') {
     }
 }
 
-// Function to handle citation deletion
-async function handleDeleteCitation(citationId, videoId) {
+// Deletes a citation or a request. The database rules only allow this for the browser that added it.
+async function handleDeleteItem(collection, itemId) {
     try {
-        console.log('Deleting citation:', citationId, 'from video:', videoId);
-        
-        // The database rules only allow this for the browser that added the citation.
-        await firestoreRequest(`citations_${videoId}`, citationId, 'DELETE');
-        
-        console.log('Citation deleted successfully');
+        await firestoreRequest(collection, itemId, 'DELETE');
         return { success: true };
     } catch (error) {
-        console.error('Error deleting citation:', error);
+        console.error('Error deleting item:', error);
         throw error;
     }
 }
 
 // Function to handle report submission
 async function handleReportItem(data) {
-    console.log('Handling report:', data);
-    
     // Validate required fields
     if (!data.videoId || !data.itemId || !data.itemType || !data.reason) {
         throw new Error('Missing required fields for report');
@@ -487,7 +476,6 @@ async function handleReportItem(data) {
         // Add report to Firestore in the reports collection
         // Note: We need to use the full collection path and ensure proper document creation
         const collectionPath = `reports_${data.videoId}`;
-        console.log('Submitting report to collection:', collectionPath);
         
         const response = await firestoreRequest(collectionPath, null, 'POST', report);
         
@@ -496,12 +484,8 @@ async function handleReportItem(data) {
             throw new Error(response.error);
         }
         
-        // Log the full response for debugging
-        console.log('Full Firestore response:', response);
-        
         // Extract the document ID from the response
         const docId = response.name ? response.name.split('/').pop() : null;
-        console.log('Created report with ID:', docId);
         
         return { success: true, reportId: docId };
     } catch (error) {

@@ -45,7 +45,7 @@ Write times as `HH:MM:SS`, for example `00:01:23`. The end must be after the sta
 
 ### Respond to a request
 
-Click **Respond** on a request. The citation form opens with the title and times already filled in, and shows the text of the request. Add a source link and your response, then submit. Your response is saved in the **Citations** tab, together with the text of the request. The request also stays in its own list.
+Click **Respond** on a request. The citation form opens with the title and times already filled in, and shows the text of the request. Add a source link and your response, then submit. Your response is saved in the **Citations** tab, together with the text of the request. The request stays in its own list, with an **Answered** label for as long as it has at least one response. Responses added before this label existed are not linked to their request, so they do not count.
 
 ### Vote
 
@@ -85,11 +85,11 @@ You can record several segments. Click a segment's times to play it, or **Delete
 
 Click **Report** on a citation or request, select a reason, add details if you want, and click **Submit Report**. Reports are saved in the database. The extension has no screen for reviewing them.
 
-### Delete your own citation
+### Delete your own citations and requests
 
-Click **Delete** on a citation you added, then confirm. This cannot be undone. The button appears only in the browser you used to add the citation, because the extension recognizes the browser, not your YouTube account. You cannot delete the citation from another browser, or after removing the extension and installing it again. Citations added before this check existed have no owner and cannot be deleted from the extension.
+Click **Delete** on a citation or request you added, then confirm. This cannot be undone. The button appears only in the browser you used to add it, because the extension recognizes the browser, not your YouTube account. You cannot delete it from another browser, or after removing the extension and installing it again. Citations and requests added before this check existed have no owner and cannot be deleted from the extension.
 
-Requests cannot be deleted from the extension.
+Deleting a request does not delete the responses to it. They stay in the **Citations** tab, together with the text of the request.
 
 ## How the code is organized
 
@@ -123,7 +123,7 @@ The scripts in `content/` send messages to `background.js`, which talks to the d
 | `categories.js` | Category picker, labels and filter |
 | `voting.js` | Up and down votes |
 | `report.js` | Report window |
-| `list.js` | Loads, sorts and shows citations and requests; deletes citations |
+| `list.js` | Loads, sorts and shows citations and requests; deletes your own |
 | `forms.js` | Opens, checks and submits the forms; handles responses to requests |
 | `recording.js` | Record button and recorded segments |
 | `panel.js` | Panel layout, tabs, sort menu and theater mode |

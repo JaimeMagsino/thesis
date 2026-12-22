@@ -404,6 +404,20 @@ injectStyles(`
         font-size: 13px;
     }
 
+    .answered-badge {
+        background-color: rgba(30, 142, 62, 0.12);
+        color: #137333;
+    }
+
+    :root[dark] .answered-badge {
+        background-color: rgba(129, 201, 149, 0.16);
+        color: #81c995;
+    }
+
+    .answered-badge[hidden] {
+        display: none;
+    }
+
     .username-link,
     .citation-source a {
         color: var(--cp-link);
