@@ -16,9 +16,12 @@ async function showReportDialog(itemId, itemType) {
     // Create dialog
     const dialog = document.createElement('div');
     dialog.className = 'report-dialog';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-label', `Report ${itemType}`);
     dialog.innerHTML = `
         <h3>Report ${itemType === 'citation' ? 'Citation' : 'Request'}</h3>
-        <select id="report-reason" required>
+        <select id="report-reason" aria-label="Reason" required>
             <option value="">Select a reason</option>
             <option value="inappropriate_content">Inappropriate Content</option>
             <option value="spam">Spam</option>
@@ -26,7 +29,7 @@ async function showReportDialog(itemId, itemType) {
             <option value="harassment">Harassment</option>
             <option value="other">Other</option>
         </select>
-        <textarea id="report-details" maxlength="2000" placeholder="Please provide additional details (optional)"></textarea>
+        <textarea id="report-details" aria-label="Additional details" maxlength="2000" placeholder="Please provide additional details (optional)"></textarea>
         <div class="report-dialog-buttons">
             <button class="cancel-btn">Cancel</button>
             <button class="submit-btn">Submit Report</button>
@@ -37,12 +40,23 @@ async function showReportDialog(itemId, itemType) {
     document.body.appendChild(overlay);
     document.body.appendChild(dialog);
     
-    // Handle cancel
-    const cancelBtn = dialog.querySelector('.cancel-btn');
-    cancelBtn.addEventListener('click', () => {
+    const previouslyFocused = document.activeElement;
+    const close = () => {
+        document.removeEventListener('keydown', onKeydown, true);
         overlay.remove();
         dialog.remove();
-    });
+        previouslyFocused?.focus?.();
+    };
+    // Capture phase, so Escape is handled before YouTube sees it.
+    const onKeydown = event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+    };
+    document.addEventListener('keydown', onKeydown, true);
+    dialog.querySelector('.cancel-btn').addEventListener('click', close);
+    dialog.querySelector('#report-reason').focus();
     
     // Handle submit
     const submitBtn = dialog.querySelector('.submit-btn');
@@ -61,8 +75,7 @@ async function showReportDialog(itemId, itemType) {
                 data: { videoId: getVideoId(), itemId, itemType, reason, additionalInfo: details, username }
             });
             showToast('Report submitted successfully', 'success');
-            overlay.remove();
-            dialog.remove();
+            close();
         } catch (error) {
             console.error('Error submitting report:', error);
             showToast('Failed to submit report. Please try again.', 'error');
@@ -70,8 +83,5 @@ async function showReportDialog(itemId, itemType) {
     });
     
     // Close on overlay click
-    overlay.addEventListener('click', () => {
-        overlay.remove();
-        dialog.remove();
-    });
+    overlay.addEventListener('click', close);
 }

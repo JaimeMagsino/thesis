@@ -54,14 +54,19 @@ service cloud.firestore {
         && data.voteScore == 0;
     }
 
-    // A vote may only change the score, by 1, or by 2 when switching between up and down.
-    function isVote() {
-      let before = resource.data.get('voteScore', 0);
-      let after = request.resource.data.voteScore;
+    // A vote is stored as 1 (up) or -1 (down). No vote counts as 0.
+    function voteValue(vote) {
+      return vote == null ? 0 : vote.data.value;
+    }
+
+    // The score may only change together with this person's own vote, by the same amount.
+    function isVote(collection, id) {
+      let vote = /databases/$(database)/documents/$(collection)/$(id)/votes/$(request.auth.uid);
+      let before = exists(vote) ? get(vote).data.value : 0;
+      let after = existsAfter(vote) ? getAfter(vote).data.value : 0;
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voteScore'])
-        && after is int
-        && after - before >= -2
-        && after - before <= 2;
+        && request.resource.data.voteScore is int
+        && request.resource.data.voteScore - resource.data.get('voteScore', 0) == after - before;
     }
 
     // Collections are named after the video: citations_<videoId>
@@ -124,11 +129,33 @@ service cloud.firestore {
         || isValidReport(request.resource.data)
       );
 
-      allow update: if signedIn() && (isCitations() || isRequests()) && isVote();
+      allow update: if signedIn() && (isCitations() || isRequests()) && isVote(collection, id);
 
       // Citations from before sign-in was added have no owner, so only the console can delete them.
       allow delete: if signedIn() && isCitations()
         && resource.data.get('ownerUid', null) == request.auth.uid;
+
+      // One vote per person: each vote is named after the person it belongs to.
+      match /votes/{uid} {
+        function isOwn() {
+          return signedIn() && uid == request.auth.uid && (isCitations() || isRequests());
+        }
+
+        // How much the same save changes the item's score.
+        function scoreChange() {
+          let item = /databases/$(database)/documents/$(collection)/$(id);
+          return getAfter(item).data.voteScore - get(item).data.get('voteScore', 0);
+        }
+
+        allow get: if isOwn();
+
+        allow create, update: if isOwn()
+          && request.resource.data.keys().hasOnly(['value'])
+          && request.resource.data.value in [1, -1]
+          && scoreChange() == request.resource.data.value - voteValue(resource);
+
+        allow delete: if isOwn() && scoreChange() == -voteValue(resource);
+      }
     }
   }
 }

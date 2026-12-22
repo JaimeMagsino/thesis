@@ -30,6 +30,7 @@
                 "content/dialogs.js",
                 "content/username.js",
                 "content/timeline.js",
+                "content/dropdown.js",
                 "content/categories.js",
                 "content/voting.js",
                 "content/report.js",

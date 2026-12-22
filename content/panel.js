@@ -2,7 +2,7 @@
 
 const PANEL_HTML = `
     <div class="extension-header">
-        <button id="toggle-extension" class="toggle-extension-btn" title="Collapse or expand">
+        <button id="toggle-extension" class="toggle-extension-btn" title="Collapse or expand" aria-label="Collapse or expand" aria-expanded="true">
             <span class="toggle-icon">▼</span>
         </button>
         <div class="button-container">
@@ -17,36 +17,8 @@ const PANEL_HTML = `
         </div>
     </div>
     <div id="extension-content" class="extension-content">
-        <div id="citation-title-container" class="header-container">
-            <h3 id="citation-title" class="section-title">Citations</h3>
-        </div>
         <div class="header-actions">
             <button id="add-item-btn" class="add-btn">+ Add Citation</button>
-            <div class="sort-container">
-                <button class="sort-button">
-                    <span class="sort-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24">
-                            <path d="M21,6H3V5h18V6z M15,11H3v1h12V11z M9,17H3v1h6V17z" fill="currentColor"></path>
-                        </svg>
-                    </span>
-                    <span class="sort-text">Sort by</span>
-                    <span class="sort-caret">
-                        <svg viewBox="0 0 24 24" width="24" height="24">
-                            <path d="M7 10l5 5 5-5z" fill="currentColor"></path>
-                        </svg>
-                    </span>
-                </button>
-                <div class="sort-menu" style="display: none;">
-                    <button class="sort-menu-item" data-value="upvotes">
-                        <span class="sort-menu-text">Most Upvoted</span>
-                        <span class="sort-check">✓</span>
-                    </button>
-                    <button class="sort-menu-item" data-value="recent">
-                        <span class="sort-menu-text">Newest first</span>
-                        <span class="sort-check">✓</span>
-                    </button>
-                </div>
-            </div>
         </div>
         <div class="citations-scroll-container">
             <div id="add-form-container" style="display: none;"></div>
@@ -72,8 +44,9 @@ function insertPanel(sidebar) {
     sidebar.prepend(panel);
 
     setupCollapse(panel);
-    setupSortMenu(panel);
-    setupCategoryFilter(panel.querySelector('.header-actions'), renderLists);
+    const toolbar = panel.querySelector('.header-actions');
+    setupCategoryFilter(toolbar, renderLists);
+    setupSortMenu(toolbar);
     document.getElementById('citation-requests-btn').addEventListener('click', () => selectTab('request'));
     document.getElementById('citations-btn').addEventListener('click', () => selectTab('citation'));
     document.getElementById('add-item-btn').addEventListener('click', () => {
@@ -92,7 +65,6 @@ function selectTab(type) {
     const isRequests = type === 'request';
     document.getElementById('citation-requests-btn').classList.toggle('active', isRequests);
     document.getElementById('citations-btn').classList.toggle('active', !isRequests);
-    document.getElementById('citation-title').textContent = isRequests ? 'Citation Requests' : 'Citations';
     document.getElementById('citations-container').style.display = isRequests ? 'none' : 'block';
     document.getElementById('citation-requests-container').style.display = isRequests ? 'block' : 'none';
     closeForm();
@@ -101,8 +73,9 @@ function selectTab(type) {
 }
 
 function setCollapsed(collapsed) {
-    document.getElementById('extension-content').style.display = collapsed ? 'none' : 'block';
+    document.getElementById('extension-content').style.display = collapsed ? 'none' : '';
     document.querySelector('#toggle-extension .toggle-icon').textContent = collapsed ? '▶' : '▼';
+    document.getElementById('toggle-extension').setAttribute('aria-expanded', !collapsed);
     document.querySelectorAll('#citation-controls .tab-btn').forEach(btn => {
         btn.disabled = collapsed;
         btn.classList.toggle('disabled', collapsed);
@@ -115,31 +88,16 @@ function setupCollapse(panel) {
     });
 }
 
-function setupSortMenu(panel) {
-    const button = panel.querySelector('.sort-button');
-    const menu = panel.querySelector('.sort-menu');
-    const setOpen = open => {
-        menu.style.display = open ? 'block' : 'none';
-        button.classList.toggle('active', open);
-    };
-    const showChoice = () => menu.querySelectorAll('.sort-menu-item').forEach(item => {
-        item.querySelector('.sort-check').style.visibility =
-            item.dataset.value === currentSortOption ? 'visible' : 'hidden';
-    });
-    showChoice();
-
-    button.addEventListener('click', () => setOpen(menu.style.display === 'none'));
-    menu.addEventListener('click', event => {
-        const item = event.target.closest('.sort-menu-item');
-        if (!item) return;
-        currentSortOption = item.dataset.value;
-        showChoice();
-        setOpen(false);
-        renderLists();
-    });
-    document.addEventListener('click', event => {
-        if (!event.target.closest('.sort-container')) setOpen(false);
-    });
+function setupSortMenu(toolbar) {
+    toolbar.append(createDropdown({
+        label: 'Sort by',
+        options: [{ value: 'upvotes', text: 'Most Upvoted' }, { value: 'recent', text: 'Newest first' }],
+        value: currentSortOption,
+        onChange: value => {
+            currentSortOption = value;
+            renderLists();
+        }
+    }));
 }
 
 // In theater mode the sidebar moves below the video, so the panel floats over the player instead.

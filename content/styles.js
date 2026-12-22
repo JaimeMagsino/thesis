@@ -1,4 +1,5 @@
-// Styles for the panel, lists, recording UI and dialogs.
+// Styles for the panel, lists, recording UI and dialogs. Colours and form fields are in
+// youtube_extension_style.css.
 // Injected as <style> tags so they come after YouTube's own stylesheets.
 
 function injectStyles(css) {
@@ -7,246 +8,500 @@ function injectStyles(css) {
     document.head.appendChild(el);
 }
 
+// Shared by everything the extension adds to the page.
+injectStyles(`
+    #citation-controls,
+    .recorded-segments-panel,
+    .report-dialog,
+    .cp-dialog,
+    .cp-toast {
+        font-family: "Roboto", "Arial", sans-serif;
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    #citation-controls *,
+    .recorded-segments-panel *,
+    .report-dialog * {
+        box-sizing: border-box;
+    }
+
+    #citation-controls button,
+    .recorded-segments-panel button,
+    .report-dialog button,
+    .cp-dialog button {
+        font-family: inherit;
+        cursor: pointer;
+    }
+
+    #citation-controls button:focus-visible,
+    .recorded-segments-panel button:focus-visible,
+    .report-dialog button:focus-visible,
+    .cp-dialog button:focus-visible {
+        outline: 2px solid var(--cp-accent);
+        outline-offset: 2px;
+    }
+
+    /* Main buttons: one per place, for the most likely next step */
+    #citation-controls .add-btn,
+    #citation-controls .submit-btn,
+    #citation-controls .respond-btn,
+    .recorded-segments-panel .cite-btn,
+    .recorded-segments-panel .request-btn,
+    .report-dialog .submit-btn {
+        height: 32px;
+        padding: 0 14px;
+        background: var(--cp-primary);
+        border: none;
+        border-radius: 18px;
+        color: white;
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    #citation-controls .add-btn:hover,
+    #citation-controls .submit-btn:hover,
+    #citation-controls .respond-btn:hover,
+    .recorded-segments-panel .cite-btn:hover,
+    .recorded-segments-panel .request-btn:hover,
+    .report-dialog .submit-btn:hover {
+        background-image: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.15));
+    }
+
+    #citation-controls .submit-btn:disabled {
+        opacity: 0.6;
+        cursor: default;
+    }
+
+    #citation-controls .cancel-btn,
+    .report-dialog .cancel-btn {
+        height: 32px;
+        padding: 0 14px;
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    /* Quiet buttons, so they don't compete with the citation itself */
+    #citation-controls .report-btn,
+    #citation-controls .delete-btn,
+    .recorded-segments-panel .delete-btn {
+        height: 32px;
+        padding: 0 10px;
+        background: none;
+        border: none;
+        border-radius: 18px;
+        color: var(--cp-text-muted);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    #citation-controls .delete-btn,
+    .recorded-segments-panel .delete-btn {
+        color: var(--cp-danger);
+    }
+
+    #citation-controls .report-btn:hover,
+    #citation-controls .delete-btn:hover,
+    .recorded-segments-panel .delete-btn:hover {
+        background-color: rgba(var(--cp-tint), 0.08);
+    }
+`);
+
+// The panel. It must never be wider than YouTube's sidebar column. Only the list scrolls, so the
+// tabs and toolbar always stay in view.
 injectStyles(`
     #citation-controls {
-        max-height: 80vh;
+        box-sizing: border-box;
         display: flex;
         flex-direction: column;
-        overflow-y: auto;
+        width: 100%;
+        max-height: 80vh;
+        margin-bottom: 16px;
+        overflow: hidden;
         background-color: var(--cp-surface);
         border: 1px solid rgba(var(--cp-tint), 0.1);
-        border-radius: 4px;
-    }
-    
-    .citations-scroll-container {
-        overflow-y: auto;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        margin-top: -8px; /* Reduce space after header */
+        border-radius: 12px;
+        color: var(--cp-text);
     }
 
-    .header-actions {
-        padding: 0 16px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 8px; /* Reduced from default */
+    /* Stops above the player's own buttons */
+    #citation-controls.in-theater {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 999;
+        max-height: calc(100% - 64px);
+        margin: 0;
+        border-radius: 0 0 0 12px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
     }
 
-    #add-form-container {
-        padding: 12px 16px; /* Reduced top/bottom padding */
-        background-color: var(--cp-surface);
+    .extension-header {
+        display: flex;
+        flex-shrink: 0;
+        align-items: stretch;
+        padding: 0 8px;
+        background-color: var(--cp-surface-bar);
         border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
     }
-    
+
+    .toggle-extension-btn {
+        padding: 0 10px;
+        background: none;
+        border: none;
+        color: var(--cp-text-muted);
+        font-size: 14px;
+    }
+
+    .toggle-extension-btn:hover {
+        color: var(--cp-text-strong);
+    }
+
+    .button-container {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .button-container .tab-btn {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 12px 8px;
+        background: none;
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: var(--cp-text-muted);
+        font-size: 14px;
+        font-weight: 500;
+    }
+
+    .button-container .tab-btn:hover,
+    .button-container .tab-btn.active {
+        color: var(--cp-text);
+    }
+
+    .button-container .tab-btn.active {
+        border-bottom-color: var(--cp-text);
+    }
+
+    #citation-controls .tab-btn.disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    .tab-counter {
+        min-width: 20px;
+        padding: 0 6px;
+        background-color: var(--cp-counter);
+        border-radius: 10px;
+        color: var(--cp-text-muted);
+        font-size: 12px;
+    }
+
+    .tab-btn.active .tab-counter {
+        background-color: var(--cp-text);
+        color: var(--cp-text-inverse);
+    }
+
+    .extension-content {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    /* Wraps when YouTube's sidebar is very narrow */
+    #citation-controls .header-actions {
+        display: flex;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        padding: 12px;
+        border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
+    }
+
+    #citation-controls .add-btn {
+        margin-right: auto;
+    }
+
+    .citations-scroll-container {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain; /* reaching the end doesn't scroll the page */
+        scrollbar-width: thin;
+    }
+
     #citations-container,
     #citation-requests-container {
-        padding: 8px 16px 16px; /* Reduced top padding */
-        overflow-y: auto;
+        padding: 12px;
+    }
+
+    .no-items-message {
+        margin: 0;
+        padding: 24px 0;
+        color: var(--cp-text-muted);
+        font-size: 14px;
+        text-align: center;
     }
 
     .section-header {
+        margin: 4px 0 8px;
+        color: var(--cp-text-muted);
+        font-size: 13px;
         font-weight: 500;
-        padding: 8px 16px; /* Reduced padding */
-        border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
-        margin-bottom: 12px; /* Reduced margin */
-        color: var(--cp-text-strong);
-        font-size: 14px;
-        background-color: var(--cp-surface-bar);
-        border-radius: 4px;
     }
 
-    .citation-item:first-child {
-        margin-top: 8px; /* Add a small margin to first item */
+    .citation-item + .section-header {
+        margin-top: 20px;
+    }
+`);
+
+// The category filter and the sort menu
+injectStyles(`
+    .cp-dropdown {
+        min-width: 0;
     }
 
-    .citation-item {
-        margin-bottom: 12px; /* Reduced from 16px */
-        border: 1px solid rgba(var(--cp-tint), 0.1);
-        border-radius: 8px;
-        background-color: var(--cp-surface);
-        transition: background-color 0.2s ease;
+    .cp-dropdown-button {
+        display: flex;
+        align-items: center;
+        max-width: 125px;
+        height: 32px;
+        padding: 0 4px 0 10px;
+        background: none;
+        border: none;
+        border-radius: 18px;
+        color: var(--cp-accent);
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .cp-dropdown-button:hover,
+    .cp-dropdown-button[aria-expanded="true"] {
+        background-color: rgba(var(--cp-accent-tint), 0.1);
+    }
+
+    .cp-dropdown-text {
         overflow: hidden;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .cp-dropdown-caret {
+        flex-shrink: 0;
+    }
+
+    .cp-dropdown-menu {
+        position: fixed;
+        inset: auto;
+        min-width: 180px;
+        margin: 0;
+        padding: 8px 0;
+        overflow-y: auto;
+        background: var(--cp-surface-raised);
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .cp-dropdown-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        width: 100%;
+        padding: 8px 16px;
+        background: none;
+        border: none;
+        color: var(--cp-text);
+        font-size: 14px;
+        line-height: 20px;
+        text-align: left;
+    }
+
+    .cp-dropdown-item::after {
+        content: '✓';
+        color: var(--cp-accent);
+        visibility: hidden;
+    }
+
+    .cp-dropdown-item[aria-checked="true"]::after {
+        visibility: visible;
+    }
+
+    .cp-dropdown-item:hover {
+        background-color: rgba(var(--cp-tint), 0.08);
+    }
+
+    #citation-controls .cp-dropdown-item:focus-visible {
+        outline-offset: -2px;
+    }
+`);
+
+// Citation and request cards
+injectStyles(`
+    .citation-item {
+        margin-bottom: 12px;
+        padding: 12px;
+        background-color: var(--cp-surface);
+        border: 1px solid rgba(var(--cp-tint), 0.15);
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+        transition: background-color 0.2s ease;
     }
 
     .citation-item:hover {
         background-color: var(--cp-surface-muted);
     }
 
-    .active-citation {
+    .citation-item.active-citation {
+        padding-left: 9px;
+        background-color: var(--cp-highlight);
         border-left: 4px solid var(--cp-link);
-        background-color: var(--cp-surface-muted);
-    }
-
-    .vote-controls {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .vote-btn {
-        background: none;
-        border: none;
-        padding: 4px 8px;
-        cursor: pointer;
-        color: var(--cp-text-muted);
-        transition: all 0.2s ease;
-        display: flex;
-        align-items: center;
-    }
-
-    .vote-btn:hover .vote-icon {
-        color: var(--cp-text-strong);
-    }
-
-    .vote-btn.upvote-btn .vote-icon {
-        color: var(--cp-text-muted);
-    }
-
-    .vote-btn.downvote-btn .vote-icon {
-        color: var(--cp-text-muted);
-    }
-
-    .vote-btn.upvote-btn:hover .vote-icon {
-        color: var(--cp-link);
-    }
-
-    .vote-btn.downvote-btn:hover .vote-icon {
-        color: var(--cp-danger);
-    }
-
-    .vote-btn.upvote-btn.voted .vote-icon {
-        color: var(--cp-link);
-    }
-
-    .vote-btn.downvote-btn.voted .vote-icon {
-        color: var(--cp-danger);
-    }
-
-    .vote-score {
-        font-weight: 500;
-        color: var(--cp-text-muted);
-        min-width: 20px;
-        text-align: center;
-    }
-
-    .action-btn {
-        padding: 8px 16px;
-        border: none;
-        border-radius: 18px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        color: white;
-        min-width: 100px;
-        text-align: center;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .action-btn.delete-btn {
-        background-color: #dc3545;
-    }
-
-    .action-btn.respond-btn {
-        background-color: #1a73e8;
-    }
-
-    .action-btn:hover {
-        opacity: 0.9;
-    }
-
-    .add-btn {
-        padding: 8px 16px;
-        border: none;
-        border-radius: 18px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all 0.2s ease;
-        background-color: #1a73e8;
-        color: white;
-    }
-
-    .add-btn:hover {
-        opacity: 0.9;
     }
 
     .citation-title, .request-title {
-        padding: 12px 16px;
-        font-size: 16px;
-        font-weight: 500;
-        background-color: var(--cp-surface-muted);
-        border-bottom: 1px solid rgba(var(--cp-tint),0.1);
+        margin-bottom: 4px;
         color: var(--cp-text-body);
+        font-size: 15px;
+        font-weight: 500;
     }
 
     .time-range {
-        margin-bottom: 8px;
-        font-size: 14px;
         color: var(--cp-text-meta);
-        display: flex;
-        align-items: center;
-    }
-
-    .timestamp-link {
-        color: var(--cp-link);
-        cursor: pointer;
-        text-decoration: none;
-    }
-
-    .timestamp-link:hover {
-        text-decoration: underline;
+        font-size: 13px;
     }
 
     .time-separator {
-        margin: 0 6px;
-        color: var(--cp-text-meta);
+        margin: 0 2px;
+    }
+
+    .timestamp-link,
+    .recorded-segment .time-range {
+        padding: 0;
+        background: none;
+        border: none;
+        color: var(--cp-link);
+        font-size: 13px;
+    }
+
+    .timestamp-link:hover,
+    .recorded-segment .time-range:hover {
+        text-decoration: underline;
     }
 
     .citation-meta, .request-meta {
-        font-size: 13px;
-        color: var(--cp-text-meta);
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 6px;
-        margin-bottom: 12px;
+        column-gap: 6px;
+        color: var(--cp-text-meta);
+        font-size: 13px;
     }
 
-    .username-link {
+    .username-link,
+    .citation-source a {
         color: var(--cp-link);
         text-decoration: none;
     }
 
-    .username-link:hover {
+    .username-link:hover,
+    .citation-source a:hover {
         text-decoration: underline;
     }
 
     .citation-description, .request-description {
-        margin-top: 12px;
-        font-size: 14px;
-        line-height: 1.5;
+        margin-top: 8px;
         color: var(--cp-text-body);
+        font-size: 14px;
+    }
+
+    .original-request {
+        padding: 8px 12px;
+        background-color: rgba(var(--cp-tint), 0.05);
+        border-left: 3px solid var(--cp-accent);
+        border-radius: 4px;
+        color: var(--cp-text-body);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    .original-request::before {
+        content: "Original request";
+        display: block;
+        color: var(--cp-text-meta);
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .citation-description .response {
+        margin-top: 8px;
     }
 
     .citation-source {
-        margin-top: 12px;
+        margin-top: 8px;
         font-size: 13px;
     }
 
-    .citation-source a {
-        color: var(--cp-link);
-        text-decoration: none;
-        word-break: break-all;
+    .card-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        margin-top: 8px;
     }
 
-    .citation-source a:hover {
-        text-decoration: underline;
+    .vote-controls,
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .vote-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        background: none;
+        border: none;
+        border-radius: 50%;
+        color: var(--cp-text-muted);
+        font-size: 14px;
+    }
+
+    .vote-btn:hover {
+        background-color: rgba(var(--cp-tint), 0.08);
+    }
+
+    .upvote-btn.voted {
+        background-color: rgba(var(--cp-accent-tint), 0.12);
+        color: var(--cp-link);
+    }
+
+    .downvote-btn.voted {
+        background-color: rgba(217, 48, 37, 0.12);
+        color: var(--cp-danger);
+    }
+
+    .vote-score {
+        min-width: 20px;
+        color: var(--cp-text-muted);
+        font-size: 13px;
+        font-weight: 500;
+        text-align: center;
     }
 `);
 
+// Record button in the player, and the tooltip that introduces it
 injectStyles(`
     .simple-tooltip {
         position: absolute;
@@ -260,30 +515,25 @@ injectStyles(`
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
         pointer-events: none;
         opacity: 0;
-        transition: opacity 0.3s ease, transform 0.2s ease;
+        transition: opacity 0.3s ease;
         border: 1px solid rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(4px);
-        will-change: transform;
     }
 
     .simple-tooltip:after {
         content: '';
         position: absolute;
         top: 100%;
-        left: 50%;
+        left: calc(50% + var(--arrow-offset, 0px));
         transform: translateX(-50%);
         border: 6px solid transparent;
         border-top-color: rgba(0, 0, 0, 0.9);
     }
 
     .simple-tooltip .extension-name {
-        color: #4285f4;
+        color: #6cbcff;
         font-weight: 500;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     }
-`);
 
-injectStyles(`
     .citation-record-btn {
         display: flex;
         align-items: center;
@@ -294,11 +544,11 @@ injectStyles(`
         margin: 0 4px;
         border: 1px solid rgba(255, 0, 0, 0.5);
     }
-    
+
     .record-start-btn.recording-active .citation-record-btn {
         animation: pulse 2s infinite;
     }
-    
+
     @keyframes pulse {
         0% { background: rgba(0, 0, 0, 0.6); border-color: rgba(255, 0, 0, 0.5); }
         50% { background: rgba(255, 0, 0, 0.2); border-color: rgba(255, 0, 0, 0.8); }
@@ -311,330 +561,116 @@ injectStyles(`
     }
 `);
 
-injectStyles(`
-    .extension-header {
-        display: flex;
-        align-items: center;
-        padding: 8px;
-        background-color: var(--cp-surface-bar);
-        border-radius: 4px 4px 0 0;
-    }
-
-    .toggle-extension-btn {
-        background: none;
-        border: none;
-        padding: 4px 8px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-right: 8px;
-        color: var(--cp-text-muted);
-        transition: transform 0.2s ease;
-    }
-
-    .toggle-extension-btn:hover {
-        color: var(--cp-text-strong);
-    }
-
-    .toggle-icon {
-        font-size: 16px;
-        transition: transform 0.2s ease;
-    }
-
-    .extension-content {
-        transition: max-height 0.3s ease-out;
-    }
-
-    .extension-content.collapsed {
-        max-height: 0;
-        overflow: hidden;
-    }
-`);
-
+// Recorded segments
 injectStyles(`
     .recorded-segments-panel {
         position: fixed;
-        bottom: 24px; /* low enough not to cover the citation panel */
         right: 0;
+        bottom: 24px; /* low enough not to cover the citation panel */
+        z-index: 2000;
+        width: 380px;
+        max-width: calc(100% - 20px);
         background-color: var(--cp-surface);
         border: 1px solid rgba(var(--cp-tint), 0.1);
-        border-radius: 4px 0 0 4px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        z-index: 2000;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
         transition: transform 0.3s ease;
-        width: 460px;
-        max-width: 95%;
-        display: flex;
-        overflow: visible; /* Changed from hidden to allow button to maintain size */
     }
-    
+
     .recorded-segments-panel.collapsed {
-        transform: translateX(calc(100% - 20px));
+        transform: translateX(100%);
     }
-    
+
     .recorded-segments-panel .toggle-btn {
         position: absolute;
-        left: -20px; /* Position button outside the panel */
         top: 0;
-        transform: none;
-        background: #1a73e8;
-        color: white;
-        border: none;
-        border-radius: 4px 0 0 4px;
-        padding: 0;
-        cursor: pointer;
+        left: -20px; /* stays visible when the panel is collapsed */
         width: 20px;
         height: 100%;
-        min-height: 40px; /* Added minimum height */
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        padding: 0;
+        background: var(--cp-primary);
+        border: none;
+        border-radius: 8px 0 0 8px;
+        color: white;
         font-size: 12px;
-        margin: 0;
-        z-index: 1; /* Ensure button stays above other elements */
     }
-    
+
     .recorded-segments-panel .panel-content {
-        padding: 16px;
-        width: 100%;
-        margin-left: 0; /* Removed margin since button is now outside */
-        max-height: 80vh;
+        max-height: 50vh;
+        padding: 16px 16px 4px;
         overflow-y: auto;
-        min-width: 430px;
-        border-left: none; /* Removed since button is outside */
     }
-    
-    .recorded-segment {
-        padding: 16px;
-        border: 1px solid rgba(var(--cp-tint), 0.1);
-        border-radius: 4px;
-        margin-bottom: 12px;
-        background-color: var(--cp-surface-muted);
-    }
-    
-    .recorded-segment .time-range {
+
+    .recorded-segments-panel h3 {
+        margin: 0 0 12px;
+        color: var(--cp-text);
+        font-size: 16px;
         font-weight: 500;
+    }
+
+    .recorded-segment {
+        margin-bottom: 12px;
+        padding: 12px;
+        background-color: var(--cp-surface-muted);
+        border: 1px solid rgba(var(--cp-tint), 0.1);
+        border-radius: 8px;
+    }
+
+    .recorded-segment .time-range {
         margin-bottom: 8px;
-        cursor: pointer;
-        color: var(--cp-link);
+        font-size: 14px;
+        font-weight: 500;
     }
-    
-    .recorded-segment .time-range:hover {
-        text-decoration: underline;
-    }
-    
+
     .recorded-segment .actions {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
     }
-    
-    .recorded-segment .actions button {
-        flex: 1;
-        padding: 8px 16px;
-        border: none;
-        border-radius: 4px;
-        font-size: 13px;
-        cursor: pointer;
-        min-width: 80px;
-        white-space: nowrap;
-        font-weight: 500;
-    }
-    
-    .recorded-segment .actions .cite-btn,
-    .recorded-segment .actions .request-btn {
-        background-color: #1a73e8;
-        color: white;
-    }
-    
-    .recorded-segment .actions .delete-btn {
-        background-color: var(--cp-danger-fill);
-        color: white;
+
+    .recorded-segment .delete-btn {
+        margin-left: auto;
     }
 `);
 
+// Report window
 injectStyles(`
     .report-dialog {
         position: fixed;
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        background: var(--cp-surface);
-        padding: 24px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         z-index: 10000;
+        box-sizing: border-box;
         width: 400px;
         max-width: 90vw;
+        padding: 24px;
+        background: var(--cp-surface);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
 
     .report-dialog-overlay {
         position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
+        inset: 0;
         z-index: 9999;
+        background: rgba(0, 0, 0, 0.5);
     }
 
     .report-dialog h3 {
         margin: 0 0 16px;
         color: var(--cp-text-body);
         font-size: 18px;
+        font-weight: 500;
     }
 
     .report-dialog select,
     .report-dialog textarea {
-        width: 100%;
-        padding: 8px 12px;
         margin-bottom: 16px;
-        border: 1px solid var(--cp-field-border);
-        border-radius: 4px;
-        font-size: 14px;
-    }
-
-    .report-dialog textarea {
-        min-height: 100px;
-        resize: vertical;
     }
 
     .report-dialog-buttons {
         display: flex;
         justify-content: flex-end;
         gap: 8px;
-    }
-
-    .report-dialog-buttons button {
-        padding: 8px 16px;
-        border: none;
-        border-radius: 4px;
-        font-size: 14px;
-        cursor: pointer;
-    }
-
-    .report-dialog-buttons .cancel-btn {
-        background: var(--cp-button);
-        color: var(--cp-text-body);
-    }
-
-    .report-dialog-buttons .submit-btn {
-        background: #1a73e8;
-        color: white;
-    }
-
-    .action-buttons {
-        display: flex;
-        gap: 8px;
-    }
-
-    .action-btn.report-btn {
-        background-color: var(--cp-danger-fill);
-    }
-`);
-
-// Panel sizing. The panel must never be wider than YouTube's sidebar column.
-injectStyles(`
-    #citation-controls {
-        box-sizing: border-box;
-        width: 100%;
-        overflow-x: hidden;
-    }
-
-    #citation-controls *,
-    .report-dialog * {
-        box-sizing: border-box;
-    }
-
-    #citation-controls.in-theater {
-        position: absolute;
-        top: 0;
-        right: 0;
-        z-index: 999;
-        max-height: 100%;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    #citation-controls .button-container {
-        flex: 1;
-        min-width: 0;
-        padding: 0;
-    }
-
-    #citation-controls .button-container button {
-        flex: 1 1 auto;
-        min-width: 0;
-        justify-content: center;
-        padding: 8px;
-    }
-
-    .card-layout {
-        display: flex;
-        flex-direction: column;
-        min-height: 200px;
-        overflow-wrap: anywhere;
-    }
-
-    .card-body {
-        flex: 1;
-        padding: 16px;
-    }
-
-    .card-footer {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        padding: 0 16px 16px;
-    }
-
-    .citation-meta, .request-meta {
-        flex-wrap: wrap;
-    }
-
-    /* The add button, category filter and sort menu share one line. */
-    #citation-controls .header-actions {
-        flex-wrap: nowrap;
-        gap: 4px;
-        padding: 0 8px;
-    }
-
-    #citation-controls .sort-icon {
-        display: none;
-    }
-
-    #citation-controls .sort-button {
-        gap: 0;
-        padding: 8px 4px 8px 8px;
-    }
-
-    #citation-controls .category-filter {
-        flex: 0 1 115px;
-        min-width: 0;
-        padding: 8px;
-    }
-
-    #citation-controls .add-btn,
-    #citation-controls .sort-container {
-        flex-shrink: 0;
-        white-space: nowrap;
-    }
-
-    #citation-controls .action-buttons {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px;
-    }
-
-    #citation-controls .action-buttons .action-btn {
-        justify-content: center;
-        min-width: 0;
-        height: 32px;
-        margin: 0;
-        padding: 0 14px;
-        border-radius: 18px;
     }
 `);
