@@ -1,7 +1,98 @@
+/* Colours. YouTube puts a "dark" attribute on <html> when its dark theme is on, so switching
+   themes only swaps these values. The tints are RGB channels for use inside rgba(). */
+:root {
+    --cp-text: #0f0f0f;
+    --cp-text-strong: #030303;
+    --cp-text-body: #202124;
+    --cp-text-muted: #606060;
+    --cp-text-meta: #5f6368;
+    --cp-text-help: #666;
+    --cp-text-inverse: white;
+    --cp-link: #1a73e8;
+    --cp-accent: #065fd4;
+    --cp-danger: #dc3545;
+    --cp-error: #ff4444;
+    --cp-danger-fill: #ea4335;
+
+    --cp-page: #f0f0f0;
+    --cp-surface: white;
+    --cp-surface-raised: white;
+    --cp-surface-muted: #f8f9fa;
+    --cp-surface-bar: #f8f8f8;
+    --cp-highlight: #ffffcc;
+    --cp-button: #f1f3f4;
+    --cp-counter: #e0e0e0;
+    --cp-border: #ddd;
+    --cp-field-border: #dadce0;
+    --cp-scroll-track: #f1f1f1;
+    --cp-scroll-thumb-hover: #555;
+
+    --cp-tint: 0, 0, 0;
+    --cp-accent-tint: 6, 95, 212;
+}
+
+:root[dark] {
+    --cp-text: #f1f1f1;
+    --cp-text-strong: #f1f1f1;
+    --cp-text-body: #e8eaed;
+    --cp-text-muted: #aaaaaa;
+    --cp-text-meta: #aaaaaa;
+    --cp-text-help: #aaaaaa;
+    --cp-text-inverse: #0f0f0f;
+    --cp-link: #6cbcff;
+    --cp-accent: #6cbcff;
+    --cp-danger: #ff8a80;
+    --cp-error: #ff8a80;
+    --cp-danger-fill: #d93025;
+
+    --cp-page: #0f0f0f;
+    --cp-surface: #212121;
+    --cp-surface-raised: #303030;
+    --cp-surface-muted: #2a2a2a;
+    --cp-surface-bar: #2a2a2a;
+    --cp-highlight: #2f2e18;
+    --cp-button: #3d3d3d;
+    --cp-counter: #3a3a3a;
+    --cp-border: #4a4a4a;
+    --cp-field-border: #5f5f5f;
+    --cp-scroll-track: #2a2a2a;
+    --cp-scroll-thumb-hover: #aaaaaa;
+
+    --cp-tint: 255, 255, 255;
+    --cp-accent-tint: 108, 188, 255;
+}
+
+/* Makes the browser draw select lists, checkboxes and scrollbars in dark colours too. */
+:root[dark] #citation-controls,
+:root[dark] .recorded-segments-panel,
+:root[dark] .report-dialog,
+:root[dark] .cp-dialog {
+    color: var(--cp-text);
+    color-scheme: dark;
+}
+
+:root[dark] #citation-controls ::placeholder,
+:root[dark] .report-dialog ::placeholder {
+    color: var(--cp-text-muted);
+}
+
+/* Fading these buttons on hover would make their text too faint on a dark panel. */
+:root[dark] #citation-controls .action-btn:hover,
+:root[dark] #citation-controls .add-btn:hover {
+    background-image: linear-gradient(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.15));
+    opacity: 1;
+}
+
+/* The light theme leaves this field in the browser's default colours. */
+:root[dark] .form-group input[type="url"] {
+    background-color: rgba(var(--cp-tint), 0.05);
+    color: var(--cp-text);
+}
+
 /* General Styles */
 body {
     font-family: "Roboto", "Arial", sans-serif;
-    background-color: #f0f0f0;
+    background-color: var(--cp-page);
     margin: 0;
     padding: 0;
 }
@@ -9,28 +100,28 @@ body {
 h2 {
     text-align: center;
     margin-top: 20px;
-    color: #0f0f0f;
+    color: var(--cp-text);
 }
 
 h3 {
-    color: #0f0f0f;
+    color: var(--cp-text);
 }
 
 /* Navigation Bar */
 #nav-bar {
-    background-color: white;
+    background-color: var(--cp-surface);
     padding: 12px;
     display: flex;
     justify-content: center;
     gap: 8px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
 }
 
 .nav-btn {
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: rgba(var(--cp-tint), 0.05);
     border: none;
     border-radius: 18px;
-    color: #0f0f0f;
+    color: var(--cp-text);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -40,12 +131,12 @@ h3 {
 }
 
 .nav-btn:hover {
-    background-color: rgba(0, 0, 0, 0.1);
+    background-color: rgba(var(--cp-tint), 0.1);
 }
 
 .nav-btn.active {
-    background-color: #0f0f0f;
-    color: white;
+    background-color: var(--cp-text);
+    color: var(--cp-text-inverse);
 }
 
 /* Form Styles */
@@ -65,8 +156,8 @@ h3 {
 }
 
 .form-container {
-    background-color: white;
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    background-color: var(--cp-surface);
+    border: 1px solid rgba(var(--cp-tint), 0.1);
     border-radius: 12px;
     margin-top: 16px;
     padding: 16px;
@@ -77,7 +168,7 @@ h3 {
 }
 
 .form-group label {
-    color: #0f0f0f;
+    color: var(--cp-text);
     display: block;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 13px;
@@ -88,10 +179,10 @@ h3 {
 .form-group input[type="text"],
 .form-group input[type="date"],
 .form-group textarea {
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: rgba(var(--cp-tint), 0.05);
     border: 1px solid transparent;
     border-radius: 4px;
-    color: #0f0f0f;
+    color: var(--cp-text);
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
     line-height: 20px;
@@ -103,14 +194,14 @@ h3 {
 .form-group input[type="text"]:hover,
 .form-group input[type="date"]:hover,
 .form-group textarea:hover {
-    background-color: rgba(0, 0, 0, 0.08);
+    background-color: rgba(var(--cp-tint), 0.08);
 }
 
 .form-group input[type="text"]:focus,
 .form-group input[type="date"]:focus,
 .form-group textarea:focus {
-    background-color: white;
-    border-color: #065fd4;
+    background-color: var(--cp-surface);
+    border-color: var(--cp-accent);
     outline: none;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
@@ -118,7 +209,7 @@ h3 {
 .form-group textarea {
     width: 100%;
     padding: 12px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--cp-border);
     border-radius: 4px;
     font-size: 15px;
     min-height: 200px;
@@ -127,7 +218,7 @@ h3 {
 }
 
 .form-group textarea:focus {
-    border-color: #065fd4;
+    border-color: var(--cp-accent);
     outline: none;
     box-shadow: 0 0 0 2px rgba(6, 95, 212, 0.1);
 }
@@ -135,20 +226,20 @@ h3 {
 .description-label {
     font-size: 16px;
     font-weight: 500;
-    color: #0f0f0f;
+    color: var(--cp-text);
     margin-bottom: 8px;
 }
 
 .original-request {
     font-style: italic;
-    color: #0f0f0f;
+    color: var(--cp-text);
     margin-bottom: 20px;
     padding: 15px;
-    background-color: #f8f9fa;
+    background-color: var(--cp-surface-muted);
     border-radius: 4px;
     font-size: 16px;
     line-height: 1.6;
-    border-left: 4px solid #065fd4;
+    border-left: 4px solid var(--cp-accent);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -156,7 +247,7 @@ h3 {
     content: "Original Request:";
     display: block;
     font-weight: 600;
-    color: #065fd4;
+    color: var(--cp-accent);
     margin-bottom: 8px;
     font-size: 14px;
     text-transform: uppercase;
@@ -170,7 +261,7 @@ h3 {
 .response-label {
     font-weight: 600;
     margin-bottom: 12px;
-    color: #0f0f0f;
+    color: var(--cp-text);
     font-size: 16px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -181,7 +272,7 @@ h3 {
     line-height: 1.6;
     margin: 20px 0;
     padding: 20px;
-    background-color: #f8f9fa;
+    background-color: var(--cp-surface-muted);
     border-radius: 4px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
@@ -189,11 +280,11 @@ h3 {
 .citation-description .original-request {
     margin-bottom: 20px;
     padding-bottom: 20px;
-    border-bottom: 2px solid #ddd;
+    border-bottom: 2px solid var(--cp-border);
 }
 
 .citation-description .response {
-    color: #0f0f0f;
+    color: var(--cp-text);
     font-size: 16px;
     line-height: 1.6;
     padding-top: 15px;
@@ -203,7 +294,7 @@ h3 {
     content: "Response:";
     display: block;
     font-weight: 600;
-    color: #065fd4;
+    color: var(--cp-accent);
     margin-bottom: 8px;
     font-size: 14px;
     text-transform: uppercase;
@@ -237,10 +328,10 @@ h3 {
 }
 
 .secondary-btn {
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: rgba(var(--cp-tint), 0.05);
     border: none;
     border-radius: 18px;
-    color: #0f0f0f;
+    color: var(--cp-text);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -250,11 +341,11 @@ h3 {
 }
 
 .secondary-btn:hover {
-    background-color: rgba(0, 0, 0, 0.1);
+    background-color: rgba(var(--cp-tint), 0.1);
 }
 
 .secondary-btn:active {
-    background-color: rgba(0, 0, 0, 0.15);
+    background-color: rgba(var(--cp-tint), 0.15);
 }
 
 .nav-tabs {
@@ -262,14 +353,14 @@ h3 {
     gap: 8px;
     margin-bottom: 16px;
     padding: 8px;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
 }
 
 .nav-tab {
     background: none;
     border: none;
     border-radius: 18px;
-    color: #606060;
+    color: var(--cp-text-muted);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -279,24 +370,24 @@ h3 {
 }
 
 .nav-tab:hover {
-    background-color: rgba(0, 0, 0, 0.05);
-    color: #0f0f0f;
+    background-color: rgba(var(--cp-tint), 0.05);
+    color: var(--cp-text);
 }
 
 .nav-tab.active {
-    background-color: #0f0f0f;
-    color: white;
+    background-color: var(--cp-text);
+    color: var(--cp-text-inverse);
 }
 
 #sort-options {
     appearance: none;
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: rgba(var(--cp-tint), 0.05);
     background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');
     background-repeat: no-repeat;
     background-position: right 12px center;
     border: none;
     border-radius: 18px;
-    color: #0f0f0f;
+    color: var(--cp-text);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -306,12 +397,12 @@ h3 {
 }
 
 #sort-options:hover {
-    background-color: rgba(0, 0, 0, 0.08);
+    background-color: rgba(var(--cp-tint), 0.08);
 }
 
 #sort-options:focus {
     outline: none;
-    background-color: rgba(0, 0, 0, 0.1);
+    background-color: rgba(var(--cp-tint), 0.1);
 }
 
 /* Sort controls */
@@ -327,7 +418,7 @@ h3 {
     background: none;
     border: none;
     border-radius: 18px;
-    color: #065fd4;
+    color: var(--cp-accent);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -337,11 +428,11 @@ h3 {
 }
 
 .sort-button:hover {
-    background-color: rgba(6, 95, 212, 0.1);
+    background-color: rgba(var(--cp-accent-tint), 0.1);
 }
 
 .sort-button:active {
-    background-color: rgba(6, 95, 212, 0.2);
+    background-color: rgba(var(--cp-accent-tint), 0.2);
 }
 
 .sort-icon {
@@ -369,7 +460,7 @@ h3 {
     top: 100%;
     right: 0;
     margin-top: 4px;
-    background: white;
+    background: var(--cp-surface-raised);
     border-radius: 12px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     min-width: 180px;
@@ -384,7 +475,7 @@ h3 {
     width: 100%;
     background: none;
     border: none;
-    color: #0f0f0f;
+    color: var(--cp-text);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -394,7 +485,7 @@ h3 {
 }
 
 .sort-menu-item:hover {
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: rgba(var(--cp-tint), 0.05);
 }
 
 .sort-menu-text {
@@ -402,7 +493,7 @@ h3 {
 }
 
 .sort-check {
-    color: #065fd4;
+    color: var(--cp-accent);
     font-size: 18px;
     margin-left: 8px;
 }
@@ -418,7 +509,7 @@ h3 {
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 18px;
     font-weight: 500;
-    color: #0f0f0f;
+    color: var(--cp-text);
     margin: 0;
 }
 
@@ -438,14 +529,14 @@ h3 {
     gap: 8px;
     padding: 0 16px;
     margin: 12px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
 }
 
 /* Tab buttons */
 .button-container button {
     background: none;
     border: none;
-    color: #606060;
+    color: var(--cp-text-muted);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -460,11 +551,11 @@ h3 {
 }
 
 .button-container button:hover:not(.disabled) {
-    color: #0f0f0f;
+    color: var(--cp-text);
 }
 
 .button-container button.active:not(.disabled) {
-    color: #0f0f0f;
+    color: var(--cp-text);
 }
 
 .button-container button.disabled {
@@ -479,13 +570,13 @@ h3 {
     left: 0;
     width: 100%;
     height: 3px;
-    background-color: #0f0f0f;
+    background-color: var(--cp-text);
     border-radius: 3px 3px 0 0;
 }
 
 .tab-counter {
-    background-color: #e0e0e0;
-    color: #606060;
+    background-color: var(--cp-counter);
+    color: var(--cp-text-muted);
     font-size: 12px;
     padding: 2px 6px;
     border-radius: 10px;
@@ -495,8 +586,8 @@ h3 {
 }
 
 .button-container button.active .tab-counter {
-    background-color: #0f0f0f;
-    color: white;
+    background-color: var(--cp-text);
+    color: var(--cp-text-inverse);
 }
 
 /* Remove old button styles */
@@ -512,7 +603,7 @@ h3 {
 .action-btn {
     background: none;
     border: none;
-    color: #065fd4;
+    color: var(--cp-accent);
     cursor: pointer;
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
@@ -527,12 +618,12 @@ h3 {
 
 .add-btn:hover,
 .action-btn:hover {
-    background-color: rgba(6, 95, 212, 0.1);
+    background-color: rgba(var(--cp-accent-tint), 0.1);
 }
 
 .add-btn:active,
 .action-btn:active {
-    background-color: rgba(6, 95, 212, 0.2);
+    background-color: rgba(var(--cp-accent-tint), 0.2);
 }
 
 /* Remove old button styles */
@@ -548,16 +639,16 @@ h3 {
     width: 90%;
     max-width: 800px;
     margin: 20px auto;
-    background-color: white;
+    background-color: var(--cp-surface);
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
     text-align: center;
-    color: #0f0f0f;
+    color: var(--cp-text);
 }
 
 #list-view-page p {
-    color: #0f0f0f;
+    color: var(--cp-text);
 }
 
 /* Responsive */
@@ -572,7 +663,7 @@ h3 {
 
 /* Citation Controls */
 .citation-controls {
-    background-color: #f8f9fa;
+    background-color: var(--cp-surface-muted);
     padding: 10px;
     margin-bottom: 10px;
     display: flex;
@@ -588,13 +679,13 @@ h3 {
     align-items: center;
     margin-bottom: 15px;
     padding-bottom: 10px;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--cp-border);
 }
 
 .section-header h3 {
     margin: 0;
     font-size: 16px;
-    color: #0f0f0f;
+    color: var(--cp-text);
 }
 
 .action-btn {
@@ -618,10 +709,10 @@ h3 {
 }
 
 .form-container {
-    background-color: white;
+    background-color: var(--cp-surface);
     padding: 15px;
     border-radius: 8px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--cp-border);
     margin-top: 10px;
 }
 
@@ -682,18 +773,18 @@ h3 {
 }
 
 #add-form-container {
-    background-color: white;
+    background-color: var(--cp-surface);
     padding: 15px;
     border-radius: 8px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--cp-border);
     margin-bottom: 10px;
 }
 
 /* Citation and Request Items */
 .citation-item,
 .citation-request {
-    background-color: white;
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    background-color: var(--cp-surface);
+    border: 1px solid rgba(var(--cp-tint), 0.1);
     border-radius: 12px;
     margin: 16px 0;
     padding: 16px;
@@ -702,13 +793,13 @@ h3 {
 
 .citation-item:hover,
 .citation-request:hover {
-    background-color: #f8f9fa;
+    background-color: var(--cp-surface-muted);
 }
 
 .citation-item.active-citation,
 .citation-request.active-citation {
-    background-color: #FFFFCC;
-    border-color: rgba(0, 0, 0, 0.15);
+    background-color: var(--cp-highlight);
+    border-color: rgba(var(--cp-tint), 0.15);
 }
 
 /* Content styles */
@@ -718,7 +809,7 @@ h3 {
 }
 
 .citation-title {
-    color: #0f0f0f;
+    color: var(--cp-text);
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
     font-weight: 500;
@@ -727,7 +818,7 @@ h3 {
 }
 
 .citation-content p {
-    color: #606060;
+    color: var(--cp-text-muted);
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 13px;
     line-height: 18px;
@@ -735,18 +826,18 @@ h3 {
 }
 
 .citation-content strong {
-    color: #606060;
+    color: var(--cp-text-muted);
     font-weight: 500;
 }
 
 .description-area {
-    color: #0f0f0f;
+    color: var(--cp-text);
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 14px;
     line-height: 20px;
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    border-top: 1px solid rgba(var(--cp-tint), 0.1);
 }
 
 /* Vote controls */
@@ -761,7 +852,7 @@ h3 {
     background: none;
     border: none;
     border-radius: 18px;
-    color: #606060;
+    color: var(--cp-text-muted);
     cursor: pointer;
     padding: 6px 8px;
     transition: all 0.1s;
@@ -770,12 +861,12 @@ h3 {
 }
 
 .vote-btn:hover {
-    background-color: rgba(0, 0, 0, 0.05);
-    color: #0f0f0f;
+    background-color: rgba(var(--cp-tint), 0.05);
+    color: var(--cp-text);
 }
 
 .vote-btn.active {
-    color: #065fd4;
+    color: var(--cp-accent);
 }
 
 .vote-icon {
@@ -784,7 +875,7 @@ h3 {
 }
 
 .vote-score {
-    color: #606060;
+    color: var(--cp-text-muted);
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 13px;
     font-weight: 500;
@@ -834,7 +925,7 @@ h3 {
 
 /* Timestamp links */
 .timestamp-link {
-    color: #065fd4;
+    color: var(--cp-accent);
     cursor: pointer;
     text-decoration: none;
 }
@@ -857,25 +948,25 @@ h3 {
 .citation-request.highlighted,
 .citation-item.active-citation,
 .citation-request.active-citation {
-    background-color: #FFFFCC;
-    border-left: 4px solid #1a73e8;
+    background-color: var(--cp-highlight);
+    border-left: 4px solid var(--cp-link);
     transition: background-color 0.2s ease;
 }
 
 .citation-item.active-citation:hover,
 .citation-request.active-citation:hover {
-    background-color: #FFFFCC !important;
-    border-left: 4px solid #1a73e8;
+    background-color: var(--cp-highlight) !important;
+    border-left: 4px solid var(--cp-link);
 }
 
 .citation-item:hover,
 .citation-request:hover {
-    background-color: #f8f9fa;
+    background-color: var(--cp-surface-muted);
 }
 
 /* Empty state */
 .empty-state {
-    color: #606060;
+    color: var(--cp-text-muted);
     font-size: 13px;
     text-align: center;
     padding: 16px 0;
@@ -890,7 +981,7 @@ h3 {
 
 #citation-requests-container::-webkit-scrollbar-track,
 #citations-container::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: var(--cp-scroll-track);
 }
 
 #citation-requests-container::-webkit-scrollbar-thumb,
@@ -901,14 +992,14 @@ h3 {
 
 #citation-requests-container::-webkit-scrollbar-thumb:hover,
 #citations-container::-webkit-scrollbar-thumb:hover {
-    background: #555;
+    background: var(--cp-scroll-thumb-hover);
 }
 
 .section-title {
     font-family: "Roboto", "Arial", sans-serif;
     font-size: 16px;
     font-weight: 500;
-    color: #0f0f0f;
+    color: var(--cp-text);
     margin: 16px 0;
     padding: 0 16px;
 }
