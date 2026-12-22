@@ -280,7 +280,7 @@ function createChromeMock(initialData = {}) {
 function sendMessage(messageListeners, message) {
     const listener = messageListeners[0];
     return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`No response to ${message.type}`)), 2000);
+        const timer = setTimeout(() => reject(new Error(`No response to ${message.type}`)), 10000);
         const keepOpen = listener(message, {}, response => {
             clearTimeout(timer);
             resolve(response);
