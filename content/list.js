@@ -171,7 +171,7 @@ function createCard(item, itemType, { title, body, buttons }) {
     card.dataset.added = new Date(item.dateAdded).getTime() || 0;
 
     const timestamp = value =>
-        `<span class="timestamp-link" data-time="${parseTimestamp(value)}">${escapeHtml(value)}</span>`;
+        `<button type="button" class="timestamp-link" title="Play from here" data-time="${parseTimestamp(value)}">${escapeHtml(value)}</button>`;
 
     card.innerHTML = `
         <div class="card-layout">

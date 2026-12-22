@@ -5,43 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Citation</title>
     <link rel="stylesheet" href="youtube_extension_style.css">
-    <style>
-        .form-group {
-            margin-bottom: 15px;
-        }
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: 500;
-        }
-        .form-group input[type="text"],
-        .form-group input[type="url"],
-        .form-group textarea {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid var(--cp-border);
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        .form-group input[type="url"]:invalid {
-            border-color: var(--cp-error);
-        }
-        .form-group .help-text {
-            font-size: 12px;
-            color: var(--cp-text-help);
-            margin-top: 4px;
-            display: block;
-        }
-        .error-text {
-            color: var(--cp-error);
-            font-size: 12px;
-            margin-top: 4px;
-            display: none;
-        }
-        input[type="url"]:invalid + .error-text {
-            display: block;
-        }
-    </style>
 </head>
 <body>
     <h2>Add a Citation</h2>
@@ -51,14 +14,15 @@
             <input type="text" id="citationTitle" name="citationTitle" maxlength="300" placeholder="Enter citation title" required>
         </div>
 
-        <div class="form-group">
-            <label for="timestampStart">Start Timestamp:</label>
-            <input type="text" id="timestampStart" name="timestampStart" placeholder="Start (e.g., 00:01:23)" required>
-        </div>
-
-        <div class="form-group">
-            <label for="timestampEnd">End Timestamp:</label>
-            <input type="text" id="timestampEnd" name="timestampEnd" placeholder="End (e.g., 00:02:45)" required>
+        <div class="form-row">
+            <div class="form-group">
+                <label for="timestampStart">Start Timestamp:</label>
+                <input type="text" id="timestampStart" name="timestampStart" placeholder="00:01:23" required>
+            </div>
+            <div class="form-group">
+                <label for="timestampEnd">End Timestamp:</label>
+                <input type="text" id="timestampEnd" name="timestampEnd" placeholder="00:02:45" required>
+            </div>
         </div>
 
         <div class="form-group">

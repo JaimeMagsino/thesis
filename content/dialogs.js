@@ -194,12 +194,12 @@ injectStyles(`
     }
 
     .cp-dialog-confirm {
-        background: #1a73e8;
+        background: var(--cp-primary);
         color: white;
     }
 
     .cp-dialog-danger {
-        background: #d93025;
+        background: var(--cp-danger-fill);
     }
 
     /* Gap only after the form's submit button; the report dialog reuses .cancel-btn. */

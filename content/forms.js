@@ -25,7 +25,7 @@ function closeForm() {
 // Switches to the right tab, loads the form and fills in the given fields ({ fieldId: value }).
 // Resolves to the form, or null if it was closed or replaced while loading.
 async function openForm(type, values = {}) {
-    const { page, id, label } = FORM_PAGES[type];
+    const { page, id } = FORM_PAGES[type];
     selectTab(type);
     const load = ++formLoadCount;
 
@@ -33,14 +33,13 @@ async function openForm(type, values = {}) {
     const container = document.getElementById('add-form-container');
     if (!container || load !== formLoadCount) return null;
 
-    container.innerHTML = html; // our own packaged file
+    // Only the heading and form: the rest of the file is for opening it as a page.
+    const formPage = new DOMParser().parseFromString(html, 'text/html');
+    container.replaceChildren(formPage.querySelector('h2'), formPage.getElementById(id));
     container.style.display = 'block';
-    document.getElementById('add-item-btn').textContent = `- ${label}`;
+    document.getElementById('add-item-btn').textContent = 'Close form';
 
     const form = document.getElementById(id);
-    form.style.maxWidth = '100%';
-    form.querySelectorAll('input:not([type="checkbox"]), textarea').forEach(el => el.classList.add('form-input'));
-    form.querySelectorAll('textarea').forEach(el => el.classList.add('form-textarea'));
     form.querySelector('button[type="submit"]').classList.add('submit-btn');
     addCategoryField(form);
     addCancelButton(form, closeForm);

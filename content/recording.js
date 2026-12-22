@@ -145,7 +145,7 @@ function setupRecordedSegmentsPanel() {
         panel.className = 'recorded-segments-panel collapsed';
         panel.style.display = 'none'; // Initially hidden
         panel.innerHTML = `
-            <button class="toggle-btn">◀</button>
+            <button class="toggle-btn" title="Collapse or expand" aria-label="Collapse or expand">◀</button>
             <div class="panel-content">
                 <h3>Citation Segments</h3>
                 <div class="segments-container"></div>
@@ -157,7 +157,7 @@ function setupRecordedSegmentsPanel() {
         const toggleBtn = panel.querySelector('.toggle-btn');
         toggleBtn.addEventListener('click', () => {
             panel.classList.toggle('collapsed');
-            toggleBtn.textContent = panel.classList.contains('collapsed') ? '▶' : '◀';
+            toggleBtn.textContent = panel.classList.contains('collapsed') ? '◀' : '▶';
         });
     }
     return panel;
@@ -191,7 +191,7 @@ function addRecordedSegment(startTime, endTime) {
     
     // Create segment HTML
     segment.innerHTML = `
-        <div class="time-range">${formattedStart} - ${formattedEnd}</div>
+        <button type="button" class="time-range" title="Play this segment">${formattedStart} - ${formattedEnd}</button>
         <div class="actions">
             <button class="cite-btn">Add Citation</button>
             <button class="request-btn">Add Request</button>
@@ -210,7 +210,7 @@ function addRecordedSegment(startTime, endTime) {
 
     const openFormForSegment = async (type, focusField) => {
         panel.classList.add('collapsed');
-        panel.querySelector('.toggle-btn').textContent = '▶';
+        panel.querySelector('.toggle-btn').textContent = '◀';
         setCollapsed(false);
         const form = await openForm(type, { timestampStart: formattedStart, timestampEnd: formattedEnd });
         if (!form) return;
@@ -244,7 +244,7 @@ function addRecordedSegment(startTime, endTime) {
     // Make sure panel is expanded
     panel.classList.remove('collapsed');
     const toggleBtn = panel.querySelector('.toggle-btn');
-    if (toggleBtn) toggleBtn.textContent = '◀';
+    if (toggleBtn) toggleBtn.textContent = '▶';
     
     console.log('Recorded segment added successfully');
 }
@@ -287,16 +287,15 @@ function showSimpleTooltip() {
             // Function to update tooltip position
             const updateTooltipPosition = () => {
                 const btnRect = recordBtn.getBoundingClientRect();
-                const playerRect = player.getBoundingClientRect();
                 const tooltipRect = tooltip.getBoundingClientRect();
-                
-                // Calculate position
-                const isTheaterMode = document.documentElement.classList.contains('ytd-watch-flexy');
-                const offset = isTheaterMode ? 0 : playerRect.left;
-                
+
+                // Centred over the button, but never off the edge of the window
+                const center = btnRect.left + btnRect.width / 2;
+                const left = Math.max(center, tooltipRect.width / 2 + 8);
                 tooltip.style.position = 'fixed';
-                tooltip.style.left = `${offset + btnRect.left + (btnRect.width / 2)}px`;
+                tooltip.style.left = `${left}px`;
                 tooltip.style.top = `${btnRect.top - tooltipRect.height - 8}px`;
+                tooltip.style.setProperty('--arrow-offset', `${center - left}px`);
                 tooltip.style.transform = 'translateX(-50%)';
             };
 

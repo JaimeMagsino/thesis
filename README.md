@@ -67,7 +67,7 @@ The category appears as a label on the citation or request, except for Uncategor
 
 ### Sort
 
-Click **Sort by** and choose **Most Upvoted** or **Newest first**. Items for the moment you are watching always appear first, under **Current Timestamps**. Click a time on any item to play the video from there.
+Open the sort menu at the top right of the panel, which shows the current order, and choose **Most Upvoted** or **Newest first**. Items for the moment you are watching always appear first, under **Current Timestamps**. Click a time on any item to play the video from there.
 
 ### Record a segment
 
@@ -117,6 +117,7 @@ The scripts in `content/` send messages to `background.js`, which talks to the d
 | `dialogs.js` | Pop-up messages, confirmations and the form's Cancel button |
 | `username.js` | Finds the signed-in user's YouTube handle |
 | `timeline.js` | Progress bar markers and ad detection |
+| `dropdown.js` | The drop-down menu used by the category filter and the sort menu |
 | `categories.js` | Category picker, labels and filter |
 | `voting.js` | Up and down votes |
 | `report.js` | Report window |
