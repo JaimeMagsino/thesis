@@ -147,7 +147,7 @@ npm test
 
 You do not need to run `npm install`. The tests use Node's built-in test runner and a fake database held in memory, so they never touch the real one. They cover the database code in `background.js`, the time checks in `content/forms.js` and the helpers in `content/utils.js`. They do not open a browser.
 
-The database rules have their own tests, which `npm test` skips. They run the extension's database code against a local copy of Firestore, not the real database. You need Java, and an internet connection the first time, because the command downloads Firebase's tools:
+The database rules have their own tests, which `npm test` skips. They run the extension's database code against a local copy of Firestore, not the real database. You need Java 25 or newer, and an internet connection the first time, because the command downloads Firebase's tools:
 
 ```
 npm run test:rules
