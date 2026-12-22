@@ -71,6 +71,10 @@ The category appears as a label on the citation or request, except for Uncategor
 
 Open the sort menu at the top right of the panel, which shows the current order, and choose **Most Upvoted** or **Newest first**. Items for the moment you are watching always appear first, under **Current Timestamps**. Click a time on any item to play the video from there.
 
+### Citations on the progress bar
+
+Green markers on the video's progress bar show which parts of the video have citations. Requests are not marked. The markers do not get in the way of clicking or dragging the bar, and they are not shown on live streams. The blue range is different: it marks the segment you are recording or using in a form.
+
 ### Record a segment
 
 Instead of typing the times, you can mark them while you watch:

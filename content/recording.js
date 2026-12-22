@@ -2,11 +2,8 @@
 
 // Setup Record Buttons to toggle recording and capture timestamps
 function setupRecordButtons() {
-    console.log('Setting up record buttons...');
-    
     // Check if buttons already exist
     if (document.querySelector('.record-start-btn')) {
-        console.log('Record buttons already exist, skipping setup');
         return;
     }
     
@@ -24,7 +21,6 @@ function setupRecordButtons() {
     for (const selector of playerControlsSelectors) {
         playerControls = document.querySelector(selector);
         if (playerControls) {
-            console.log('Found player controls with selector:', selector);
             break;
         }
     }
@@ -48,7 +44,6 @@ function setupRecordButtons() {
     for (const selector of timestampSelectors) {
         timestamp = playerControls.querySelector(selector);
         if (timestamp) {
-            console.log('Found timestamp element with selector:', selector);
             break;
         }
     }
@@ -63,7 +58,6 @@ function setupRecordButtons() {
             console.error('Could not find suitable anchor for record buttons in player controls');
             return;
         }
-        console.log('Using fallback anchor for record buttons');
     }
 
     // Make sure we have access to the video element
@@ -103,13 +97,10 @@ function setupRecordButtons() {
     // Insert buttons right after the timestamp
     timestamp.insertAdjacentElement('afterend', startRecordBtn);
     timestamp.insertAdjacentElement('afterend', endRecordBtn);
-    
-    console.log('Record buttons added to player controls');
 
     let recordStartTime = null;
 
     startRecordBtn.addEventListener('click', () => {
-        console.log('Start record button clicked');
         recordStartTime = getContentTime();
         startTimelineRecording(recordStartTime);
         startRecordBtn.style.display = 'none';
@@ -118,14 +109,12 @@ function setupRecordButtons() {
     });
 
     endRecordBtn.addEventListener('click', () => {
-        console.log('End record button clicked');
         const recordEndTime = getContentTime();
         startRecordBtn.style.display = '';
         endRecordBtn.style.display = 'none';
         startRecordBtn.classList.remove('recording-active');
         
         if (recordStartTime !== null && recordEndTime > recordStartTime) {
-            console.log('Recording completed: start=', recordStartTime, 'end=', recordEndTime);
             showTimelineRange(recordStartTime, recordEndTime);
             addRecordedSegment(recordStartTime, recordEndTime);
         } else {
@@ -165,8 +154,6 @@ function setupRecordedSegmentsPanel() {
 
 // Function to add a new recorded segment
 function addRecordedSegment(startTime, endTime) {
-    console.log('Adding recorded segment:', startTime, endTime);
-    
     // Create or get the panel
     const panel = setupRecordedSegmentsPanel();
     
@@ -245,17 +232,12 @@ function addRecordedSegment(startTime, endTime) {
     panel.classList.remove('collapsed');
     const toggleBtn = panel.querySelector('.toggle-btn');
     if (toggleBtn) toggleBtn.textContent = '▶';
-    
-    console.log('Recorded segment added successfully');
 }
 
 // Function to show simple tooltip
 function showSimpleTooltip() {
-    console.log('Attempting to show tooltip...');
-    
     // Prevent multiple tooltips
     if (document.querySelector('.simple-tooltip')) {
-        console.log('Tooltip already exists, skipping');
         return;
     }
     
@@ -263,14 +245,9 @@ function showSimpleTooltip() {
     const checkForElements = setInterval(() => {
         const recordBtn = document.querySelector('.record-start-btn');
         const player = getPlayer();
-        console.log('Checking for elements:', {
-            recordBtn: recordBtn ? 'found' : 'not found',
-            player: player ? 'found' : 'not found'
-        });
         
         if (recordBtn && player) {
             clearInterval(checkForElements);
-            console.log('Elements found, creating tooltip');
             
             // Create tooltip
             const tooltip = document.createElement('div');
@@ -282,7 +259,6 @@ function showSimpleTooltip() {
             
             // Add to page first so we can get dimensions
             document.body.appendChild(tooltip);
-            console.log('Tooltip added to page');
             
             // Function to update tooltip position
             const updateTooltipPosition = () => {
@@ -316,18 +292,15 @@ function showSimpleTooltip() {
             // Show tooltip immediately
             requestAnimationFrame(() => {
                 tooltip.style.opacity = '1';
-                console.log('Tooltip fade in');
             });
             
             // Remove after delay
             setTimeout(() => {
                 tooltip.style.opacity = '0';
-                console.log('Tooltip fade out');
                 setTimeout(() => {
                     tooltip.remove();
                     observer.disconnect();
                     window.removeEventListener('resize', updateTooltipPosition);
-                    console.log('Tooltip removed');
                 }, 300);
             }, 3000);
         }
@@ -345,8 +318,6 @@ function getPlayer() {
 
 // Fix and ensure the record functionality works correctly
 function ensureRecordingFeatureWorks() {
-    console.log('Ensuring recording feature is working correctly...');
-    
     // Make sure the record button is setup properly
     setupRecordButtons();
     
@@ -354,10 +325,8 @@ function ensureRecordingFeatureWorks() {
     const checkRecordButton = setInterval(() => {
         const recordBtn = document.querySelector('.record-start-btn');
         if (!recordBtn) {
-            console.log('Record button not found, recreating...');
             setupRecordButtons();
         } else {
-            console.log('Record button found, clearing interval');
             clearInterval(checkRecordButton);
         }
     }, 2000);
