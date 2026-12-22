@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- A stand-in for a YouTube watch page, with only the parts the extension looks for. -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Fake watch page</title>
+    <link rel="icon" href="data:,">
+    <style>
+        body { margin: 0; font-family: sans-serif; }
+        ytd-watch-flexy { display: flex; gap: 24px; padding: 16px; }
+        #primary { width: 640px; }
+        #secondary { width: 420px; }
+        #movie_player { position: relative; height: 360px; background: black; }
+        .ytp-chrome-bottom { position: absolute; bottom: 0; width: 100%; }
+        .ytp-progress-bar { position: relative; height: 5px; }
+        .ytp-left-controls { display: flex; height: 48px; color: white; }
+        .ytp-button { width: 48px; }
+    </style>
+</head>
+<body>
+    <ytd-masthead>
+        <ytd-topbar-menu-button-renderer></ytd-topbar-menu-button-renderer>
+        <!-- The signed-in user's handle -->
+        <div id="channel-handle">@tester</div>
+    </ytd-masthead>
+
+    <ytd-watch-flexy>
+        <div id="primary">
+            <div id="ytd-player">
+                <div id="movie_player">
+                    <video></video>
+                    <div class="ytp-chrome-bottom">
+                        <div class="ytp-progress-bar"></div>
+                        <div class="ytp-left-controls"><span class="ytp-time-display">0:00</span></div>
+                    </div>
+                </div>
+            </div>
+            <ytd-watch-metadata>A video</ytd-watch-metadata>
+        </div>
+        <div id="secondary" class="style-scope ytd-watch-flexy"></div>
+    </ytd-watch-flexy>
+
+    <script>
+        // The forms check the video's length, so give the player ten minutes of real (silent) media.
+        const rate = 3000;
+        const samples = rate * 600;
+        const wav = new DataView(new ArrayBuffer(44 + samples));
+        const text = (offset, value) => [...value].forEach((c, i) => wav.setUint8(offset + i, c.charCodeAt(0)));
+        text(0, 'RIFF');
+        wav.setUint32(4, 36 + samples, true);
+        text(8, 'WAVEfmt ');
+        wav.setUint32(16, 16, true);
+        wav.setUint16(20, 1, true); // uncompressed
+        wav.setUint16(22, 1, true); // one channel
+        wav.setUint32(24, rate, true);
+        wav.setUint32(28, rate, true);
+        wav.setUint16(32, 1, true);
+        wav.setUint16(34, 8, true); // bits per sample
+        text(36, 'data');
+        wav.setUint32(40, samples, true);
+        new Uint8Array(wav.buffer, 44).fill(128); // silence
+        document.querySelector('video').src = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+    </script>
+</body>
+</html>
