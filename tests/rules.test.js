@@ -121,6 +121,89 @@ test('voting up, down, and taking a vote back all work', options, async () => {
     assert.strictEqual((await vote(voter, videoId, requestId, 'up', 'request')).newScore, 1);
 });
 
+// Sends several changes in one save, like an attacker would. Returns the HTTP status.
+async function commit(browser, writes) {
+    const response = await fetch(`http://${FIRESTORE}/v1/${DOCUMENTS}:commit`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${(await browser.context.getAuth()).idToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ writes })
+    });
+    await response.text();
+    return response.status;
+}
+
+const addToScore = (path, amount) => ({
+    transform: {
+        document: `${DOCUMENTS}/${path}`,
+        fieldTransforms: [{ fieldPath: 'voteScore', increment: { integerValue: String(amount) } }]
+    }
+});
+const setVote = (path, uid, value) => ({
+    update: { name: `${DOCUMENTS}/${path}/votes/${uid}`, fields: { value: { integerValue: String(value) } } }
+});
+
+test('the score only changes together with your own single vote', options, async () => {
+    const videoId = newVideo();
+    const id = await add(newBrowser(), citation(videoId));
+    const path = `citations_${videoId}/${id}`;
+    const voter = newBrowser();
+    const { uid } = await voter.context.getAuth();
+    const other = (await newBrowser().context.getAuth()).uid;
+
+    const refused = {
+        'score without a vote': [addToScore(path, 1)],
+        'vote without the score': [setVote(path, uid, 1)],
+        'wrong direction': [addToScore(path, -1), setVote(path, uid, 1)],
+        'too much': [addToScore(path, 2), setVote(path, uid, 1)],
+        'counted twice in one save': [addToScore(path, 1), addToScore(path, 1), setVote(path, uid, 1)],
+        'vote worth more than one': [addToScore(path, 5), setVote(path, uid, 5)],
+        'someone else\'s vote': [addToScore(path, 1), setVote(path, other, 1)],
+        'two votes': [addToScore(path, 2), setVote(path, uid, 1), setVote(path, other, 1)]
+    };
+    for (const [name, writes] of Object.entries(refused)) {
+        assert.strictEqual(await commit(voter, writes), 403, name);
+    }
+    assert.strictEqual(await score(videoId, id), 0);
+
+    const upvote = [addToScore(path, 1), setVote(path, uid, 1)];
+    assert.strictEqual(await commit(voter, upvote), 200);
+    assert.strictEqual(await commit(voter, upvote), 403, 'the same vote again');
+    assert.strictEqual(await commit(voter, [{ delete: `${DOCUMENTS}/${path}/votes/${uid}` }]), 403, 'removing only the vote');
+    assert.strictEqual(await score(videoId, id), 1);
+});
+
+test('a browser that forgets its vote cannot vote twice', options, async () => {
+    const videoId = newVideo();
+    const id = await add(newBrowser(), citation(videoId));
+    const voter = newBrowser();
+    await vote(voter, videoId, id, 'up');
+    for (const key of Object.keys(voter.storage)) if (key !== 'firebaseAuth') delete voter.storage[key];
+    const again = await vote(voter, videoId, id, 'up');
+    assert.deepEqual([again.success, again.newScore], [true, 1], again.error);
+});
+
+test('existing scores are kept when people vote', options, async () => {
+    const videoId = newVideo();
+    const id = await add(newBrowser(), citation(videoId));
+    await asAdmin(`citations_${videoId}/${id}?updateMask.fieldPaths=voteScore`, {
+        method: 'PATCH', body: JSON.stringify({ fields: { voteScore: { integerValue: '7' } } })
+    });
+    assert.strictEqual((await vote(newBrowser(), videoId, id, 'up')).newScore, 8);
+});
+
+test('votes can only be read by the person who made them', options, async () => {
+    const videoId = newVideo();
+    const id = await add(newBrowser(), citation(videoId));
+    const voter = newBrowser();
+    await vote(voter, videoId, id, 'up');
+    const votes = `citations_${videoId}/${id}/votes`;
+    const path = `${votes}/${(await voter.context.getAuth()).uid}`;
+    assert.strictEqual(await direct(voter, path, 'GET'), 200);
+    assert.strictEqual(await direct(newBrowser(), path, 'GET'), 403);
+    assert.strictEqual(await direct(null, path, 'GET'), 403);
+    assert.strictEqual(await direct(voter, votes, 'GET'), 403);
+});
+
 test('votes from many browsers at the same moment all count', options, async () => {
     const videoId = newVideo();
     const id = await add(newBrowser(), citation(videoId));

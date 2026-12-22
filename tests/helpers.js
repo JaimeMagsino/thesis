@@ -134,15 +134,34 @@ function createFakeFirestore({ projectId = TEST_CONFIG.firebase.projectId, apiKe
         return new FakeResponse(405, { error: { code: 405, message: 'Method not allowed' } });
     }
 
-    // Handles documents:commit. Supports the increment transform with currentDocument.exists.
+    // Finds the collection and id for a full document name. Votes are inside another document.
+    function locate(name) {
+        const relative = name.slice(docPrefix.length + 1).split('/');
+        const id = relative.pop();
+        return { docs: getCollection(relative.join('/')), id };
+    }
+
+    // Handles documents:commit. Supports update, delete, and the increment transform with
+    // currentDocument.exists. Like Firestore, it saves nothing when an item is missing.
     function applyCommit(body) {
+        const writes = body?.writes || [];
+        for (const { transform } of writes) {
+            if (!transform) continue;
+            const { docs, id } = locate(transform.document);
+            if (!docs.has(id)) return notFound();
+        }
         const results = [];
-        for (const write of body?.writes || []) {
+        for (const write of writes) {
+            if (write.update || write.delete) {
+                const { docs, id } = locate(write.update?.name || write.delete);
+                if (write.update) docs.set(id, clone(write.update.fields));
+                else docs.delete(id);
+                results.push({});
+                continue;
+            }
             const { transform } = write;
-            const relative = transform.document.slice(docPrefix.length + 1).split('/');
-            const id = relative.pop();
-            const fields = getCollection(relative.join('/')).get(id);
-            if (!fields) return notFound();
+            const { docs, id } = locate(transform.document);
+            const fields = docs.get(id);
 
             const transformResults = transform.fieldTransforms.map(({ fieldPath, increment }) => {
                 const current = Number(fields[fieldPath]?.integerValue ?? 0);
@@ -199,6 +218,10 @@ function createFakeFirestore({ projectId = TEST_CONFIG.firebase.projectId, apiKe
         if (segments.length === 2) {
             const [collectionName, id] = segments;
             return handleDocument(method, collectionName, id, body, parsed.searchParams);
+        }
+        if (segments.length === 4) {
+            const [collectionName, itemId, votes, uid] = segments;
+            return handleDocument(method, `${collectionName}/${itemId}/${votes}`, uid, body, parsed.searchParams);
         }
         return notFound();
     }

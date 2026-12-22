@@ -51,6 +51,8 @@ Click **Respond** on a request. The citation form opens with the title and times
 
 Click **▲** to vote up or **▼** to vote down. Click the same arrow again to remove your vote, or the other arrow to change it.
 
+Each browser has one vote per citation or request. Votes are saved in the database together with the score, and nobody else can see how you voted. The extension recognizes the browser, not your YouTube account, so removing the extension and installing it again gives you a new vote.
+
 ### Categories and filter
 
 The categories are:

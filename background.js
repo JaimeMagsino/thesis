@@ -136,21 +136,38 @@ async function listDocuments(collection) {
     return documents;
 }
 
-// Adds to a document's voteScore inside Firestore, so votes made at the same moment all count.
-// Returns the new score.
-async function addToVoteScore(collection, docId, amount) {
-    const document = `${FIRESTORE_URL.split('/v1/')[1]}/${collection}/${docId}`;
+const voteValue = vote => (vote === 'up' ? 1 : vote === 'down' ? -1 : 0);
+
+// Each vote is a document named after the voter, inside the item it belongs to:
+// citations_<videoId>/<itemId>/votes/<uid>, with the value 1 or -1.
+// Returns this browser's vote as stored in the database: 1, -1, or 0 for none.
+async function readOwnVote(itemPath, { uid, idToken }) {
+    const response = await fetch(`${FIRESTORE_URL}/${itemPath}/votes/${uid}?key=${config.firebase.apiKey}`, {
+        headers: { Authorization: `Bearer ${idToken}` }
+    });
+    if (response.status === 404) return 0;
+    if (!response.ok) throw new Error(`Your vote could not be read (${response.status}).`);
+    return Number((await response.json()).fields.value.integerValue);
+}
+
+// Saves the vote and changes the score together, so either both happen or neither does. The score
+// is added to inside Firestore, so votes made at the same moment all count. Returns the new score.
+async function saveVote(itemPath, uid, previousValue, value) {
+    const item = `${FIRESTORE_URL.split('/v1/')[1]}/${itemPath}`;
+    const vote = `${item}/votes/${uid}`;
+    const writes = [{
+        transform: {
+            document: item,
+            fieldTransforms: [{ fieldPath: 'voteScore', increment: { integerValue: String(value - previousValue) } }]
+        },
+        currentDocument: { exists: true }
+    }];
+    if (value) writes.push({ update: { name: vote, fields: { value: { integerValue: String(value) } } } });
+    else if (previousValue) writes.push({ delete: vote });
+
     const { writeResults } = await sendToFirestore(`${FIRESTORE_URL}:commit?key=${config.firebase.apiKey}`, {
         method: 'POST',
-        body: JSON.stringify({
-            writes: [{
-                transform: {
-                    document,
-                    fieldTransforms: [{ fieldPath: 'voteScore', increment: { integerValue: String(amount) } }]
-                },
-                currentDocument: { exists: true }
-            }]
-        })
+        body: JSON.stringify({ writes })
     });
     return Number(writeResults[0].transformResults[0].integerValue);
 }
@@ -387,18 +404,23 @@ function handleUpdateVotes(videoId, itemId, itemType, voteType) {
     return result;
 }
 
+// A copy of this browser's votes, for showing which arrows are pressed. The database has the real ones.
+// The uid is part of the name, so a browser that gets a new sign-in starts without votes.
+function votesKey(itemType, uid, videoId) {
+    return `${itemType}_votes_${uid}_${videoId}`;
+}
+
 async function updateVote(videoId, itemId, itemType, voteType) {
     try {
-        const isCitation = itemType === 'citation';
-        const storageKey = `${isCitation ? 'citation' : 'request'}_votes_${videoId}`;
+        const auth = await getAuth();
+        const storageKey = votesKey(itemType, auth.uid, videoId);
         const userVotes = (await chrome.storage.local.get(storageKey))[storageKey] || {};
 
-        const value = vote => (vote === 'up' ? 1 : vote === 'down' ? -1 : 0);
-        const previousVote = userVotes[itemId] || null;
-        const newVote = voteType === previousVote ? null : voteType; // voting the same way again removes the vote
-        const newScore = await addToVoteScore(
-            `${isCitation ? 'citations' : 'requests'}_${videoId}`, itemId, value(newVote) - value(previousVote)
-        );
+        // Voting the same way again removes the vote.
+        const newVote = voteType === userVotes[itemId] ? null : voteType;
+        const itemPath = `${itemType === 'citation' ? 'citations' : 'requests'}_${videoId}/${itemId}`;
+        const previousValue = await readOwnVote(itemPath, auth);
+        const newScore = await saveVote(itemPath, auth.uid, previousValue, voteValue(newVote));
 
         if (newVote) userVotes[itemId] = newVote;
         else delete userVotes[itemId];
@@ -414,12 +436,9 @@ async function updateVote(videoId, itemId, itemType, voteType) {
 async function handleGetUserVotes(videoId, itemType = 'citation') {
     try {
         console.log(`Getting ${itemType} votes for video:`, videoId);
-        // Get votes from local storage
-        const votes = await new Promise(resolve => {
-            chrome.storage.local.get(`${itemType}_votes_${videoId}`, result => {
-                resolve(result[`${itemType}_votes_${videoId}`] || {});
-            });
-        });
+        const { firebaseAuth } = await chrome.storage.local.get('firebaseAuth');
+        const storageKey = votesKey(itemType, firebaseAuth?.uid, videoId);
+        const votes = (await chrome.storage.local.get(storageKey))[storageKey] || {};
         return { success: true, votes };
     } catch (error) {
         console.error(`Error getting ${itemType} votes:`, error);

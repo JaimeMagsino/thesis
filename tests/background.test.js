@@ -120,7 +120,7 @@ test('an upvote raises the score, and voting up again removes the vote', async (
     assert.strictEqual(removed.newScore, 0);
     assert.strictEqual(removed.newVote, null);
     assert.strictEqual(await citationScore(bg, id), 0);
-    assert.deepEqual(plain(bg.storage[`citation_votes_${VIDEO}`]), {});
+    assert.deepEqual(plain(bg.storage[`citation_votes_uid1_${VIDEO}`]), {});
 });
 
 test('switching a vote from up to down lowers the score by two', async () => {
@@ -161,7 +161,7 @@ test('two identical votes sent at the same time by one user leave the score wher
     assert.strictEqual(second.success, true);
     assert.strictEqual(second.newVote, null);
     assert.strictEqual(await citationScore(bg, id), 5);
-    assert.deepEqual(plain(bg.storage[`citation_votes_${VIDEO}`]), {});
+    assert.deepEqual(plain(bg.storage[`citation_votes_uid1_${VIDEO}`]), {});
 });
 
 test('citation votes and request votes are stored separately', async () => {
@@ -172,8 +172,8 @@ test('citation votes and request votes are stored separately', async () => {
     await vote(bg, citationId, 'citation', 'up');
     await vote(bg, requestId, 'request', 'down');
 
-    assert.deepEqual(plain(bg.storage[`citation_votes_${VIDEO}`]), { [citationId]: 'up' });
-    assert.deepEqual(plain(bg.storage[`request_votes_${VIDEO}`]), { [requestId]: 'down' });
+    assert.deepEqual(plain(bg.storage[`citation_votes_uid1_${VIDEO}`]), { [citationId]: 'up' });
+    assert.deepEqual(plain(bg.storage[`request_votes_uid1_${VIDEO}`]), { [requestId]: 'down' });
 
     const citationVotes = plain(await bg.send({ type: 'getUserVotes', videoId: VIDEO, itemType: 'citation' }));
     const requestVotes = plain(await bg.send({ type: 'getUserVotes', videoId: VIDEO, itemType: 'request' }));
@@ -185,13 +185,34 @@ test('citation votes and request votes are stored separately', async () => {
     assert.strictEqual(await citationScore(bg, citationId), 1);
 });
 
+test('each vote is saved in the database under the voter, and removed with it', async () => {
+    const bg = loadBackground();
+    const id = await addCitation(bg);
+    const votes = `${CITATIONS}/${id}/votes`;
+
+    await vote(bg, id, 'citation', 'down');
+    assert.deepEqual(bg.firestore.getDocument(votes, 'uid1'), { value: -1 });
+    await vote(bg, id, 'citation', 'down');
+    assert.deepEqual(bg.firestore.listIds(votes), []);
+});
+
+test('a vote that this browser forgot is not counted twice', async () => {
+    const bg = loadBackground();
+    const id = await addCitation(bg);
+    await vote(bg, id, 'citation', 'up');
+    delete bg.storage[`citation_votes_uid1_${VIDEO}`];
+
+    const again = await vote(bg, id, 'citation', 'up');
+    assert.deepEqual([again.success, again.newScore, again.newVote], [true, 1, 'up']);
+});
+
 test('voting on a missing item reports failure and stores no vote', async () => {
     const bg = loadBackground();
     const result = await vote(bg, 'missing-id', 'citation', 'up');
 
     assert.strictEqual(result.success, false);
     assert.ok(result.error, 'an error message should be returned');
-    assert.strictEqual(bg.storage[`citation_votes_${VIDEO}`]?.['missing-id'], undefined);
+    assert.strictEqual(bg.storage[`citation_votes_uid1_${VIDEO}`]?.['missing-id'], undefined);
     assert.deepEqual(bg.firestore.listIds(CITATIONS), []);
 });
 
