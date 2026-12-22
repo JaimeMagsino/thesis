@@ -88,6 +88,8 @@ async function submitForm(event, type) {
             data.citationTitle = field('citationTitle');
             data.source = source;
             data.description = original ? `${original}\n\n${field('description')}` : field('description');
+            // Links a response to its request. Left out of ordinary citations.
+            if (form.dataset.requestId) data.requestId = form.dataset.requestId;
             await sendToBackground({ type: 'addCitation', data });
             closeForm();
             showToast('Citation added successfully!', 'success');
@@ -133,6 +135,7 @@ async function respondWithCitation(request) {
     // The text is saved as "<prefix> <request>\n\n<response>", so it can't contain a blank line itself.
     const reason = String(request.reason || '').replace(/\n\s*\n/g, '\n').trim();
     form.dataset.originalRequest = `${RESPONSE_PREFIX} ${reason}`;
+    form.dataset.requestId = request.id;
 
     const original = document.createElement('div');
     original.className = 'original-request';

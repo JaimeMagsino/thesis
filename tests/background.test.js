@@ -239,6 +239,51 @@ test('citations from other browsers, or without an owner, are not marked as own'
     assert.strictEqual(citations.find(citation => citation.id === 'old').isOwn, false);
 });
 
+test('a response keeps the ID of its request, and other citations have none', async () => {
+    const bg = loadBackground();
+    const requestId = await addRequest(bg);
+    const response = await addCitation(bg, { requestId });
+    const ordinary = await addCitation(bg);
+    bg.firestore.addDocument(CITATIONS, 'old', {
+        citationTitle: { stringValue: 'x' }, description: { stringValue: 'Response to request: Why\n\nBecause' }
+    });
+
+    const { citations } = plain(await bg.send({ type: 'getCitations', videoId: VIDEO }));
+    const byId = id => citations.find(citation => citation.id === id);
+    assert.strictEqual(byId(response).requestId, requestId);
+    assert.ok(!('requestId' in byId(ordinary)));
+    assert.ok(!('requestId' in byId('old')));
+    assert.ok(!('requestId' in bg.firestore.getDocument(CITATIONS, ordinary)));
+});
+
+test('the browser that added a request owns it and can delete it, and responses stay', async () => {
+    const bg = loadBackground();
+    const id = await addRequest(bg);
+    const response = await addCitation(bg, { requestId: id });
+    const { requests } = plain(await bg.send({ type: 'getCitationRequests', videoId: VIDEO }));
+    assert.strictEqual(requests[0].isOwn, true);
+
+    const result = plain(await bg.send({ type: 'deleteRequest', requestId: id, videoId: VIDEO }));
+    assert.strictEqual(result.success, true);
+    assert.deepEqual(bg.firestore.listIds(REQUESTS), []);
+    assert.deepEqual(bg.firestore.listIds(CITATIONS), [response]);
+});
+
+test('requests from other browsers, or without an owner, are not marked as own', async () => {
+    const bg = loadBackground();
+    const own = await addRequest(bg);
+    bg.firestore.addDocument(REQUESTS, 'other', { title: { stringValue: 'x' }, ownerUid: { stringValue: 'someone' }, isOwn: { booleanValue: true } });
+    bg.firestore.addDocument(REQUESTS, 'old', { title: { stringValue: 'x' }, username: { stringValue: 'bob' } });
+
+    const { requests } = plain(await bg.send({ type: 'getCitationRequests', videoId: VIDEO }));
+    assert.deepEqual(requests.filter(request => request.isOwn).map(request => request.id), [own]);
+
+    // A browser that never signed in owns nothing, not even requests without an owner.
+    delete bg.storage.firebaseAuth;
+    const visitor = plain(await bg.send({ type: 'getCitationRequests', videoId: VIDEO }));
+    assert.ok(visitor.requests.every(request => request.isOwn === false));
+});
+
 test('reading does not sign in, and never changes old citations', async () => {
     const bg = loadBackground();
     bg.firestore.addDocument(CITATIONS, 'old', { source: { stringValue: 'Old title' } });
