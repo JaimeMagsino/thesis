@@ -1,13 +1,13 @@
 // Categories for citations and requests: the form picker, the card label and the panel filter.
 
 const CATEGORY_COLORS = {
-    'Statistics & Data': { background: 'rgba(101, 31, 255, 0.12)', text: '#651fff' },
-    'Quote / Misattribution': { background: 'rgba(179, 64, 0, 0.12)', text: '#b34000' },
-    'Historical Claim': { background: 'rgba(0, 137, 123, 0.12)', text: '#00695c' },
-    'Scientific Claim': { background: 'rgba(6, 95, 212, 0.12)', text: '#065fd4' },
-    'Context / Methodology': { background: 'rgba(194, 24, 91, 0.12)', text: '#c2185b' },
-    'Other': { background: 'rgba(0, 0, 0, 0.07)', text: '#606060' },
-    'Uncategorized': { background: 'rgba(0, 0, 0, 0.05)', text: '#606060' }
+    'Statistics & Data': { background: 'var(--cp-category-statistics-bg)', text: 'var(--cp-category-statistics)' },
+    'Quote / Misattribution': { background: 'var(--cp-category-quote-bg)', text: 'var(--cp-category-quote)' },
+    'Historical Claim': { background: 'var(--cp-category-historical-bg)', text: 'var(--cp-category-historical)' },
+    'Scientific Claim': { background: 'var(--cp-category-scientific-bg)', text: 'var(--cp-category-scientific)' },
+    'Context / Methodology': { background: 'var(--cp-category-context-bg)', text: 'var(--cp-category-context)' },
+    'Other': { background: 'var(--cp-category-other-bg)', text: 'var(--cp-category-other)' },
+    'Uncategorized': { background: 'var(--cp-category-uncategorized-bg)', text: 'var(--cp-category-uncategorized)' }
 };
 const CATEGORY_NAMES = Object.keys(CATEGORY_COLORS);
 const CATEGORY_DEFAULT = 'Uncategorized';
@@ -16,12 +16,46 @@ const CATEGORY_DEFAULT = 'Uncategorized';
 let categoryFilterValue = ''; // '' means all categories
 
 injectStyles(`
+    :root {
+        --cp-category-statistics: #651fff;
+        --cp-category-statistics-bg: rgba(101, 31, 255, 0.12);
+        --cp-category-quote: #b34000;
+        --cp-category-quote-bg: rgba(179, 64, 0, 0.12);
+        --cp-category-historical: #00695c;
+        --cp-category-historical-bg: rgba(0, 137, 123, 0.12);
+        --cp-category-scientific: #065fd4;
+        --cp-category-scientific-bg: rgba(6, 95, 212, 0.12);
+        --cp-category-context: #c2185b;
+        --cp-category-context-bg: rgba(194, 24, 91, 0.12);
+        --cp-category-other: #606060;
+        --cp-category-other-bg: rgba(0, 0, 0, 0.07);
+        --cp-category-uncategorized: #606060;
+        --cp-category-uncategorized-bg: rgba(0, 0, 0, 0.05);
+    }
+
+    :root[dark] {
+        --cp-category-statistics: #b9a5ff;
+        --cp-category-statistics-bg: rgba(179, 157, 255, 0.16);
+        --cp-category-quote: #ffab7a;
+        --cp-category-quote-bg: rgba(255, 171, 122, 0.16);
+        --cp-category-historical: #5fd6c4;
+        --cp-category-historical-bg: rgba(77, 208, 189, 0.16);
+        --cp-category-scientific: #6cbcff;
+        --cp-category-scientific-bg: rgba(108, 188, 255, 0.16);
+        --cp-category-context: #ff9dc0;
+        --cp-category-context-bg: rgba(255, 143, 184, 0.16);
+        --cp-category-other: #c4c4c4;
+        --cp-category-other-bg: rgba(255, 255, 255, 0.1);
+        --cp-category-uncategorized: #c4c4c4;
+        --cp-category-uncategorized-bg: rgba(255, 255, 255, 0.08);
+    }
+
     .form-group select#category {
         width: 100%;
-        background-color: rgba(0, 0, 0, 0.05);
+        background-color: rgba(var(--cp-tint), 0.05);
         border: 1px solid transparent;
         border-radius: 4px;
-        color: #0f0f0f;
+        color: var(--cp-text);
         font-family: "Roboto", "Arial", sans-serif;
         font-size: 14px;
         padding: 8px 12px;
@@ -41,7 +75,7 @@ injectStyles(`
         background: none;
         border: none;
         border-radius: 18px;
-        color: #065fd4;
+        color: var(--cp-accent);
         cursor: pointer;
         font-family: "Roboto", "Arial", sans-serif;
         font-size: 13px;
@@ -52,7 +86,7 @@ injectStyles(`
     }
 
     .category-filter:hover {
-        background-color: rgba(6, 95, 212, 0.1);
+        background-color: rgba(var(--cp-accent-tint), 0.1);
     }
 `);
 

@@ -13,8 +13,8 @@ injectStyles(`
         display: flex;
         flex-direction: column;
         overflow-y: auto;
-        background-color: white;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        background-color: var(--cp-surface);
+        border: 1px solid rgba(var(--cp-tint), 0.1);
         border-radius: 4px;
     }
     
@@ -36,8 +36,8 @@ injectStyles(`
 
     #add-form-container {
         padding: 12px 16px; /* Reduced top/bottom padding */
-        background-color: white;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        background-color: var(--cp-surface);
+        border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
     }
     
     #citations-container,
@@ -49,11 +49,11 @@ injectStyles(`
     .section-header {
         font-weight: 500;
         padding: 8px 16px; /* Reduced padding */
-        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        border-bottom: 1px solid rgba(var(--cp-tint), 0.1);
         margin-bottom: 12px; /* Reduced margin */
-        color: #030303;
+        color: var(--cp-text-strong);
         font-size: 14px;
-        background-color: #f8f8f8;
+        background-color: var(--cp-surface-bar);
         border-radius: 4px;
     }
 
@@ -63,21 +63,21 @@ injectStyles(`
 
     .citation-item {
         margin-bottom: 12px; /* Reduced from 16px */
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(var(--cp-tint), 0.1);
         border-radius: 8px;
-        background-color: white;
+        background-color: var(--cp-surface);
         transition: background-color 0.2s ease;
         overflow: hidden;
         box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
 
     .citation-item:hover {
-        background-color: #f8f9fa;
+        background-color: var(--cp-surface-muted);
     }
 
     .active-citation {
-        border-left: 4px solid #1a73e8;
-        background-color: #f8f9fa;
+        border-left: 4px solid var(--cp-link);
+        background-color: var(--cp-surface-muted);
     }
 
     .vote-controls {
@@ -91,43 +91,43 @@ injectStyles(`
         border: none;
         padding: 4px 8px;
         cursor: pointer;
-        color: #606060;
+        color: var(--cp-text-muted);
         transition: all 0.2s ease;
         display: flex;
         align-items: center;
     }
 
     .vote-btn:hover .vote-icon {
-        color: #030303;
+        color: var(--cp-text-strong);
     }
 
     .vote-btn.upvote-btn .vote-icon {
-        color: #606060;
+        color: var(--cp-text-muted);
     }
 
     .vote-btn.downvote-btn .vote-icon {
-        color: #606060;
+        color: var(--cp-text-muted);
     }
 
     .vote-btn.upvote-btn:hover .vote-icon {
-        color: #1a73e8;
+        color: var(--cp-link);
     }
 
     .vote-btn.downvote-btn:hover .vote-icon {
-        color: #dc3545;
+        color: var(--cp-danger);
     }
 
     .vote-btn.upvote-btn.voted .vote-icon {
-        color: #1a73e8;
+        color: var(--cp-link);
     }
 
     .vote-btn.downvote-btn.voted .vote-icon {
-        color: #dc3545;
+        color: var(--cp-danger);
     }
 
     .vote-score {
         font-weight: 500;
-        color: #606060;
+        color: var(--cp-text-muted);
         min-width: 20px;
         text-align: center;
     }
@@ -178,21 +178,21 @@ injectStyles(`
         padding: 12px 16px;
         font-size: 16px;
         font-weight: 500;
-        background-color: #f8f9fa;
-        border-bottom: 1px solid rgba(0,0,0,0.1);
-        color: #202124;
+        background-color: var(--cp-surface-muted);
+        border-bottom: 1px solid rgba(var(--cp-tint),0.1);
+        color: var(--cp-text-body);
     }
 
     .time-range {
         margin-bottom: 8px;
         font-size: 14px;
-        color: #5f6368;
+        color: var(--cp-text-meta);
         display: flex;
         align-items: center;
     }
 
     .timestamp-link {
-        color: #1a73e8;
+        color: var(--cp-link);
         cursor: pointer;
         text-decoration: none;
     }
@@ -203,12 +203,12 @@ injectStyles(`
 
     .time-separator {
         margin: 0 6px;
-        color: #5f6368;
+        color: var(--cp-text-meta);
     }
 
     .citation-meta, .request-meta {
         font-size: 13px;
-        color: #5f6368;
+        color: var(--cp-text-meta);
         display: flex;
         align-items: center;
         gap: 6px;
@@ -216,7 +216,7 @@ injectStyles(`
     }
 
     .username-link {
-        color: #1a73e8;
+        color: var(--cp-link);
         text-decoration: none;
     }
 
@@ -228,7 +228,7 @@ injectStyles(`
         margin-top: 12px;
         font-size: 14px;
         line-height: 1.5;
-        color: #202124;
+        color: var(--cp-text-body);
     }
 
     .citation-source {
@@ -237,7 +237,7 @@ injectStyles(`
     }
 
     .citation-source a {
-        color: #1a73e8;
+        color: var(--cp-link);
         text-decoration: none;
         word-break: break-all;
     }
@@ -316,7 +316,7 @@ injectStyles(`
         display: flex;
         align-items: center;
         padding: 8px;
-        background-color: #f8f8f8;
+        background-color: var(--cp-surface-bar);
         border-radius: 4px 4px 0 0;
     }
 
@@ -329,12 +329,12 @@ injectStyles(`
         align-items: center;
         justify-content: center;
         margin-right: 8px;
-        color: #606060;
+        color: var(--cp-text-muted);
         transition: transform 0.2s ease;
     }
 
     .toggle-extension-btn:hover {
-        color: #030303;
+        color: var(--cp-text-strong);
     }
 
     .toggle-icon {
@@ -357,8 +357,8 @@ injectStyles(`
         position: fixed;
         bottom: 24px; /* low enough not to cover the citation panel */
         right: 0;
-        background-color: white;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        background-color: var(--cp-surface);
+        border: 1px solid rgba(var(--cp-tint), 0.1);
         border-radius: 4px 0 0 4px;
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
         z-index: 2000;
@@ -407,17 +407,17 @@ injectStyles(`
     
     .recorded-segment {
         padding: 16px;
-        border: 1px solid rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(var(--cp-tint), 0.1);
         border-radius: 4px;
         margin-bottom: 12px;
-        background-color: #f8f9fa;
+        background-color: var(--cp-surface-muted);
     }
     
     .recorded-segment .time-range {
         font-weight: 500;
         margin-bottom: 8px;
         cursor: pointer;
-        color: #1a73e8;
+        color: var(--cp-link);
     }
     
     .recorded-segment .time-range:hover {
@@ -449,7 +449,7 @@ injectStyles(`
     }
     
     .recorded-segment .actions .delete-btn {
-        background-color: #ea4335;
+        background-color: var(--cp-danger-fill);
         color: white;
     }
 `);
@@ -460,7 +460,7 @@ injectStyles(`
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        background: white;
+        background: var(--cp-surface);
         padding: 24px;
         border-radius: 8px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -481,7 +481,7 @@ injectStyles(`
 
     .report-dialog h3 {
         margin: 0 0 16px;
-        color: #202124;
+        color: var(--cp-text-body);
         font-size: 18px;
     }
 
@@ -490,7 +490,7 @@ injectStyles(`
         width: 100%;
         padding: 8px 12px;
         margin-bottom: 16px;
-        border: 1px solid #dadce0;
+        border: 1px solid var(--cp-field-border);
         border-radius: 4px;
         font-size: 14px;
     }
@@ -515,8 +515,8 @@ injectStyles(`
     }
 
     .report-dialog-buttons .cancel-btn {
-        background: #f1f3f4;
-        color: #202124;
+        background: var(--cp-button);
+        color: var(--cp-text-body);
     }
 
     .report-dialog-buttons .submit-btn {
@@ -530,7 +530,7 @@ injectStyles(`
     }
 
     .action-btn.report-btn {
-        background-color: #ea4335;
+        background-color: var(--cp-danger-fill);
     }
 `);
 

@@ -162,14 +162,14 @@ injectStyles(`
         max-width: 90vw;
         padding: 24px;
         border-radius: 8px;
-        background: white;
+        background: var(--cp-surface);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         z-index: 10002;
     }
 
     .cp-dialog-message {
         margin: 0 0 24px;
-        color: #202124;
+        color: var(--cp-text-body);
         font-size: 14px;
         line-height: 1.5;
     }
@@ -189,8 +189,8 @@ injectStyles(`
     }
 
     .cp-dialog-cancel {
-        background: #f1f3f4;
-        color: #202124;
+        background: var(--cp-button);
+        color: var(--cp-text-body);
     }
 
     .cp-dialog-confirm {
@@ -211,8 +211,8 @@ injectStyles(`
         padding: 8px 16px;
         border: none;
         border-radius: 18px;
-        background: #f1f3f4;
-        color: #202124;
+        background: var(--cp-button);
+        color: var(--cp-text-body);
         font-size: 14px;
         cursor: pointer;
     }
