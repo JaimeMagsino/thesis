@@ -153,4 +153,4 @@ GitHub also runs `npm test` on every pull request and every push to `main`.
 
 ## Disclaimer
 
-This extension was made as part of its creators' thesis. Some features may be incomplete. Its main purpose is to show how an extension like this could support learning and help developers by giving assistance in real time. It can still be improved.
+This extension was made as part of its me and my team's thesis. Some features may be incomplete. Its main purpose is to show how an extension like this could support learning and help developers by giving assistance in real time. It can still be improved.
