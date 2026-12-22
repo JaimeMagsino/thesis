@@ -305,8 +305,8 @@ async function handleGetCitations(videoId) {
             }
 
             return {
-                id: docId,
-                ...data
+                ...data,
+                id: docId // last, so a stored "id" field can't replace the real one
             };
         }));
 
@@ -367,8 +367,8 @@ async function handleGetRequests(videoId) {
             }
 
             return {
-                id: doc.name.split('/').pop(),
                 ...data,
+                id: doc.name.split('/').pop(), // after data, so a stored "id" field can't replace it
                 voteScore: data.voteScore || 0 // Ensure voteScore exists
             };
         });

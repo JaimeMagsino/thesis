@@ -234,9 +234,11 @@ function createCard(item, itemType, { title, body, buttons }) {
 }
 
 function createCitationElement(citation) {
+    // The oldest citations kept their title in "source", so don't show the same text twice.
+    const source = citation.source === citation.citationTitle && !safeUrl(citation.source) ? '' : citation.source;
     const card = createCard(citation, 'citation', {
         title: citation.citationTitle || 'Untitled Citation',
-        body: `<div class="citation-description">${descriptionHtml(citation.description)}</div>${sourceHtml(citation.source)}`,
+        body: `<div class="citation-description">${descriptionHtml(citation.description)}</div>${sourceHtml(source)}`,
         buttons: citation.isOwn
             ? '<button class="action-btn delete-btn" title="Delete citation">Delete</button>' : ''
     });

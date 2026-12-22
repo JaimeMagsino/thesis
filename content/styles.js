@@ -355,7 +355,7 @@ injectStyles(`
 injectStyles(`
     .recorded-segments-panel {
         position: fixed;
-        top: 20%;
+        bottom: 24px; /* low enough not to cover the citation panel */
         right: 0;
         background-color: white;
         border: 1px solid rgba(0, 0, 0, 0.1);
@@ -591,5 +591,49 @@ injectStyles(`
 
     .citation-meta, .request-meta {
         flex-wrap: wrap;
+    }
+
+    /* The add button, category filter and sort menu share one line. */
+    #citation-controls .header-actions {
+        flex-wrap: nowrap;
+        gap: 4px;
+        padding: 0 8px;
+    }
+
+    #citation-controls .sort-icon {
+        display: none;
+    }
+
+    #citation-controls .sort-button {
+        gap: 0;
+        padding: 8px 4px 8px 8px;
+    }
+
+    #citation-controls .category-filter {
+        flex: 0 1 115px;
+        min-width: 0;
+        padding: 8px;
+    }
+
+    #citation-controls .add-btn,
+    #citation-controls .sort-container {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    #citation-controls .action-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    #citation-controls .action-buttons .action-btn {
+        justify-content: center;
+        min-width: 0;
+        height: 32px;
+        margin: 0;
+        padding: 0 14px;
+        border-radius: 18px;
     }
 `);

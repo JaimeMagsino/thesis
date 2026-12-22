@@ -170,14 +170,6 @@ function addRecordedSegment(startTime, endTime) {
     // Create or get the panel
     const panel = setupRecordedSegmentsPanel();
     
-    // Make sure the panel is properly styled
-    if (!panel.style.position) {
-        panel.style.position = 'fixed';
-        panel.style.top = '20%';
-        panel.style.right = '0';
-        panel.style.zIndex = '2000';
-    }
-    
     // Make panel visible
     panel.style.display = '';
     
@@ -377,6 +369,8 @@ function ensureRecordingFeatureWorks() {
 
 // Called when the video changes: segments belong to the previous video.
 function clearRecordedSegments() {
+    // Also drops a recording that was still running. ensureRecordingFeatureWorks adds new buttons.
+    document.querySelectorAll('.record-start-btn, .record-end-btn').forEach(btn => btn.remove());
     const panel = document.querySelector('.recorded-segments-panel');
     if (!panel) return;
     panel.querySelector('.segments-container').replaceChildren();
