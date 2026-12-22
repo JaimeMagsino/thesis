@@ -27,6 +27,7 @@ document.addEventListener('yt-navigate-finish', startOnWatchPage);
 startOnWatchPage();
 
 setInterval(() => {
+    updateCitationMarkers(); // also without the panel, so old markers are removed
     if (!document.getElementById('citation-controls')) return;
     currentTime = getContentTime();
     updateHighlighting();

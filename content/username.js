@@ -27,7 +27,6 @@ async function detectYouTubeUsername() {
         // Try to get the handle from ytd-topbar-menu-button-renderer which contains account info
         const accountInfo = await waitForTopbar();
         if (!accountInfo) {
-            console.log('Account info element not found - user likely not logged in');
             return null;
         }
 
@@ -35,7 +34,6 @@ async function detectYouTubeUsername() {
         if (accountInfo.__data && accountInfo.__data.data) {
             const accountData = accountInfo.__data.data;
             if (accountData.channelHandle) {
-                console.log('Found user handle from YouTube API:', accountData.channelHandle);
                 return accountData.channelHandle.startsWith('@') ? 
                     accountData.channelHandle : 
                     `@${accountData.channelHandle}`;
@@ -53,14 +51,12 @@ async function detectYouTubeUsername() {
             if (element && element.textContent) {
                 const handle = element.textContent.trim();
                 if (handle.startsWith('@')) {
-                    console.log('Found user handle from page:', handle);
                     return handle;
                 }
             }
         }
 
         // Method 3 (Last Resort): Quick menu open/close
-        console.log('Attempting quick menu open to get handle...');
         const avatarButton = document.querySelector('ytd-masthead button#avatar-btn');
         if (!avatarButton) return null;
 
@@ -102,7 +98,6 @@ async function detectYouTubeUsername() {
                 setTimeout(() => {
                     const menu = document.querySelector('ytd-popup-container tp-yt-iron-dropdown[focused]');
                     if (!menu) {
-                        console.log('Menu did not open, trying click again');
                         avatarButton.click();
                     }
                 }, 100);
@@ -121,11 +116,9 @@ async function detectYouTubeUsername() {
         }
 
         if (foundHandle) {
-            console.log('Found user handle from quick menu open:', foundHandle);
             return foundHandle;
         }
 
-        console.log('Could not find user handle');
         return null;
     } catch (error) {
         console.error('Error getting YouTube username:', error);
