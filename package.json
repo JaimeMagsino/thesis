@@ -4,6 +4,10 @@
   "description": "Chrome extension for managing citations on YouTube videos",
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
-    "test:rules": "npx firebase-tools@latest emulators:exec --only auth,firestore --project demo-thesis \"node --test tests/rules.test.js\""
+    "test:rules": "npx firebase-tools@latest emulators:exec --only auth,firestore --project demo-thesis \"node --test tests/rules.test.js\"",
+    "test:e2e": "playwright test --config e2e/playwright.config.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
   }
 }

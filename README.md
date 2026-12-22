@@ -141,7 +141,7 @@ You need a current LTS version of [Node.js](https://nodejs.org). In the project 
 npm test
 ```
 
-You do not need to run `npm install`. The tests use Node's built-in test runner and a fake database held in memory, so they never touch the real one. They cover the database code in `background.js`, the time checks in `content/forms.js` and the helpers in `content/utils.js`. They do not open a browser, so check changes to the panel by hand on YouTube.
+You do not need to run `npm install`. The tests use Node's built-in test runner and a fake database held in memory, so they never touch the real one. They cover the database code in `background.js`, the time checks in `content/forms.js` and the helpers in `content/utils.js`. They do not open a browser.
 
 The database rules have their own tests, which `npm test` skips. They run the extension's database code against a local copy of Firestore, not the real database. You need Java, and an internet connection the first time, because the command downloads Firebase's tools:
 
@@ -149,7 +149,16 @@ The database rules have their own tests, which `npm test` skips. They run the ex
 npm run test:rules
 ```
 
-GitHub also runs `npm test` on every pull request and every push to `main`.
+The browser tests in `e2e/` load the extension in a real browser and try the main things people do in the panel: reading the lists, adding a citation or request, responding, voting and deleting. They use a fake watch page and a fake database, so they never touch YouTube or the real database. Install the test tool once, then run them:
+
+```
+npm install
+npm run test:e2e
+```
+
+On Windows they use Microsoft Edge, which is already installed. On other systems, run `npx playwright install chromium` once first. To use another browser, set the environment variable `E2E_BROWSER` to `msedge` or `chromium`. The fake page only has the parts of YouTube that the extension needs, so still check changes to the panel by hand on YouTube.
+
+GitHub runs `npm test` and `npm run test:rules` on every pull request and every push to `main`. The browser tests only run on your own computer.
 
 ## Disclaimer
 
