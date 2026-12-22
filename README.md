@@ -85,7 +85,9 @@ Click **Report** on a citation or request, select a reason, add details if you w
 
 ### Delete your own citation
 
-Click **Delete** on a citation you added, then confirm. This cannot be undone. The button appears only on your own citations. Requests cannot be deleted from the extension.
+Click **Delete** on a citation you added, then confirm. This cannot be undone. The button appears only in the browser you used to add the citation, because the extension recognizes the browser, not your YouTube account. You cannot delete the citation from another browser, or after removing the extension and installing it again. Citations added before this check existed have no owner and cannot be deleted from the extension.
+
+Requests cannot be deleted from the extension.
 
 ## How the code is organized
 
@@ -94,8 +96,10 @@ The extension is written in plain JavaScript (Manifest V3) with no build step.
 | File or folder | Purpose |
 | --- | --- |
 | `manifest.json` | Describes the extension to the browser: its permissions and which scripts to load |
-| `background.js` | Runs in the background and handles all reading from and writing to the database |
+| `background.js` | Runs in the background, signs the browser in to Firebase, and handles all reading from and writing to the database |
 | `config.js` | Firebase project settings |
+| `firestore.rules` | Security rules that decide who can read and change what in the database |
+| `firebase.json` | Settings for testing the rules on your own computer |
 | `content/` | The scripts that run on YouTube pages (see below) |
 | `youtube_extension_citation.html` | The citation form |
 | `youtube_extension_request.html` | The request form |
@@ -124,7 +128,7 @@ The scripts in `content/` send messages to `background.js`, which talks to the d
 
 ## Database setup
 
-The Firestore security rules are kept in `firestore.rules`.
+The Firestore security rules are kept in `firestore.rules`. The setup steps are at the top of that file.
 
 ## Running the tests
 
@@ -136,7 +140,13 @@ npm test
 
 You do not need to run `npm install`. The tests use Node's built-in test runner and a fake database held in memory, so they never touch the real one. They cover the database code in `background.js`, the time checks in `content/forms.js` and the helpers in `content/utils.js`. They do not open a browser, so check changes to the panel by hand on YouTube.
 
-GitHub also runs the tests on every pull request and every push to `main`.
+The database rules have their own tests, which `npm test` skips. They run the extension's database code against a local copy of Firestore, not the real database. You need Java, and an internet connection the first time, because the command downloads Firebase's tools:
+
+```
+npm run test:rules
+```
+
+GitHub also runs `npm test` on every pull request and every push to `main`.
 
 ## Disclaimer
 

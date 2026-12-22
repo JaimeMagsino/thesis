@@ -2,11 +2,6 @@
   "name": "youtube-citation-extension",
   "version": "1.0.0",
   "description": "Chrome extension for managing citations on YouTube videos",
-  "dependencies": {
-    "firebase": "^10.8.0",
-    "@firebase/app": "^0.9.28",
-    "@firebase/firestore": "^4.4.3"
-  },
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
     "test:rules": "npx firebase-tools@latest emulators:exec --only auth,firestore --project demo-thesis \"node --test tests/rules.test.js\""
