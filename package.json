@@ -8,6 +8,7 @@
     "@firebase/firestore": "^4.4.3"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test \"tests/*.test.js\"",
+    "test:rules": "npx firebase-tools@latest emulators:exec --only auth,firestore --project demo-thesis \"node --test tests/rules.test.js\""
   }
 }

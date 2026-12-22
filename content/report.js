@@ -26,7 +26,7 @@ async function showReportDialog(itemId, itemType) {
             <option value="harassment">Harassment</option>
             <option value="other">Other</option>
         </select>
-        <textarea id="report-details" placeholder="Please provide additional details (optional)"></textarea>
+        <textarea id="report-details" maxlength="2000" placeholder="Please provide additional details (optional)"></textarea>
         <div class="report-dialog-buttons">
             <button class="cancel-btn">Cancel</button>
             <button class="submit-btn">Submit Report</button>

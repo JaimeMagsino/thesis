@@ -36,22 +36,10 @@ async function loadCitations() {
         if (videoId !== getVideoId() || !container.isConnected) return;
 
         setCounter('citations-counter', citations.length);
-        const show = username => {
-            const next = citations.map(item => ({
-                ...item, userVote: votes[item.id] || null, isOwn: !!username && item.username === username
-            }));
-            if (JSON.stringify(next) === JSON.stringify(currentCitations)) return;
+        const next = citations.map(item => ({ ...item, userVote: votes[item.id] || null }));
+        if (JSON.stringify(next) !== JSON.stringify(currentCitations)) {
             currentCitations = next;
             renderCitations();
-        };
-
-        // Show the list right away with the last known user, then update it if someone else is signed in.
-        const { youtubeUsername } = await chrome.storage.local.get('youtubeUsername');
-        show(youtubeUsername);
-        const username = await getYouTubeUsername();
-        if (username && username !== youtubeUsername) {
-            await chrome.storage.local.set({ youtubeUsername: username });
-            if (videoId === getVideoId() && container.isConnected) show(username);
         }
     } catch (error) {
         console.error('Error loading citations:', error);

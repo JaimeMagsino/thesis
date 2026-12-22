@@ -4,7 +4,81 @@ importScripts('config.js');
 // Initialize Firestore URL
 const FIRESTORE_URL = `https://firestore.googleapis.com/v1/projects/${config.firebase.projectId}/databases/(default)/documents`;
 
-// Helper function to make authenticated requests to Firestore
+// Each browser signs in to Firebase anonymously, so the database rules can tell who added what.
+// Users never see this. The sign-in is kept in storage and reused.
+let signInInProgress = null;
+
+async function postToGoogle(url, body) {
+    const response = await fetch(`${url}?key=${config.firebase.apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    const result = await response.json();
+    if (!response.ok) {
+        // e.g. CONFIGURATION_NOT_FOUND or ADMIN_ONLY_OPERATION: anonymous sign-in is off in Firebase
+        throw new Error(`Could not sign in to the database (${result.error?.message || response.status}).`);
+    }
+    return result;
+}
+
+async function signIn() {
+    const { firebaseAuth } = await chrome.storage.local.get('firebaseAuth');
+    if (firebaseAuth && Date.now() < firebaseAuth.expiresAt - 60000) return firebaseAuth;
+
+    let auth = null;
+    if (firebaseAuth) {
+        try {
+            const result = await postToGoogle('https://securetoken.googleapis.com/v1/token', {
+                grant_type: 'refresh_token', refresh_token: firebaseAuth.refreshToken
+            });
+            auth = {
+                uid: result.user_id, idToken: result.id_token, refreshToken: result.refresh_token,
+                expiresAt: Date.now() + Number(result.expires_in) * 1000
+            };
+        } catch (error) {
+            // Only start over when Firebase says this sign-in no longer exists. A new one gets a new
+            // ID, and the user can then no longer delete what they added before.
+            if (!/TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED|INVALID_REFRESH_TOKEN/.test(error.message)) throw error;
+        }
+    }
+    if (!auth) {
+        const result = await postToGoogle('https://identitytoolkit.googleapis.com/v1/accounts:signUp', {
+            returnSecureToken: true
+        });
+        auth = {
+            uid: result.localId, idToken: result.idToken, refreshToken: result.refreshToken,
+            expiresAt: Date.now() + Number(result.expiresIn) * 1000
+        };
+    }
+    await chrome.storage.local.set({ firebaseAuth: auth });
+    return auth;
+}
+
+// Returns { uid, idToken }. Requests made at the same moment share one sign-in.
+function getAuth() {
+    signInInProgress ??= signIn().finally(() => { signInInProgress = null; });
+    return signInInProgress;
+}
+
+// Sends a change to Firestore as the signed-in browser. Reading needs no sign-in.
+async function sendToFirestore(url, options = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (options.method && options.method !== 'GET') {
+        headers.Authorization = `Bearer ${(await getAuth()).idToken}`;
+    }
+    const response = await fetch(url, { ...options, headers });
+    const text = await response.text();
+    if (!response.ok) {
+        console.error('Firestore request failed:', response.status, text);
+        throw new Error(response.status === 403
+            ? 'The database did not allow this change.'
+            : `The database could not be reached or returned an error (${response.status}).`);
+    }
+    return text ? JSON.parse(text) : {};
+}
+
+// Helper function to make requests to Firestore
 async function firestoreRequest(collection, docId = null, method = 'GET', data = null) {
     let url = `${FIRESTORE_URL}/${encodeURIComponent(collection)}`;
     if (docId) {
@@ -12,12 +86,7 @@ async function firestoreRequest(collection, docId = null, method = 'GET', data =
     }
     url += `?key=${config.firebase.apiKey}`;
 
-    const options = {
-        method,
-        headers: {
-            'Content-Type': 'application/json',
-        }
-    };
+    const options = { method };
 
     if (data) {
         // Convert data to Firestore format
@@ -47,34 +116,10 @@ async function firestoreRequest(collection, docId = null, method = 'GET', data =
             }, {})
         };
 
-        // For PATCH requests, add updateMask to specify which fields to update
-        if (method === 'PATCH') {
-            url += '&updateMask.fieldPaths=' + Object.keys(data).join('&updateMask.fieldPaths=');
-        }
-
         options.body = JSON.stringify(firestoreData);
     }
 
-    try {
-        const response = await fetch(url, options);
-        const responseText = await response.text();
-        
-        if (!response.ok) {
-            console.error('Firestore request failed:', {
-                status: response.status,
-                statusText: response.statusText,
-                response: responseText
-            });
-            throw new Error(`Firestore request failed: ${responseText}`);
-        }
-
-        // Parse the response text as JSON
-        const responseData = responseText ? JSON.parse(responseText) : {};
-        return responseData;
-    } catch (error) {
-        console.error('Error in firestoreRequest:', error);
-        throw error;
-    }
+    return sendToFirestore(url, options);
 }
 
 // Firestore returns long lists in pages, so keep asking until there are no more.
@@ -84,9 +129,7 @@ async function listDocuments(collection) {
     do {
         const params = new URLSearchParams({ pageSize: '300', key: config.firebase.apiKey });
         if (pageToken) params.set('pageToken', pageToken);
-        const response = await fetch(`${FIRESTORE_URL}/${encodeURIComponent(collection)}?${params}`);
-        if (!response.ok) throw new Error(`Firestore request failed: ${await response.text()}`);
-        const page = await response.json();
+        const page = await sendToFirestore(`${FIRESTORE_URL}/${encodeURIComponent(collection)}?${params}`);
         documents.push(...(page.documents || []));
         pageToken = page.nextPageToken || '';
     } while (pageToken);
@@ -97,9 +140,8 @@ async function listDocuments(collection) {
 // Returns the new score.
 async function addToVoteScore(collection, docId, amount) {
     const document = `${FIRESTORE_URL.split('/v1/')[1]}/${collection}/${docId}`;
-    const response = await fetch(`${FIRESTORE_URL}:commit?key=${config.firebase.apiKey}`, {
+    const { writeResults } = await sendToFirestore(`${FIRESTORE_URL}:commit?key=${config.firebase.apiKey}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             writes: [{
                 transform: {
@@ -110,8 +152,6 @@ async function addToVoteScore(collection, docId, amount) {
             }]
         })
     });
-    if (!response.ok) throw new Error(`Firestore request failed: ${await response.text()}`);
-    const { writeResults } = await response.json();
     return Number(writeResults[0].transformResults[0].integerValue);
 }
 
@@ -162,57 +202,6 @@ function convertFromFirestore(firestoreDoc) {
     }, {});
 }
 
-// Helper function to migrate old data format to new
-async function migrateCitationData(videoId, docId, oldData) {
-    try {
-        // Create new data object with citationTitle instead of source
-        const newData = {
-            ...oldData,
-            citationTitle: oldData.source,
-        };
-        delete newData.source;  // Remove old field
-
-        // Update the document with new format
-        await firestoreRequest(`citations_${videoId}`, docId, 'PATCH', newData);
-        console.log('Successfully migrated citation:', docId);
-        return true;
-    } catch (error) {
-        console.error('Error migrating citation:', error);
-        return false;
-    }
-}
-
-// Migrate all citations in a collection from source to citationTitle
-async function migrateAllCitations(videoId) {
-    try {
-        console.log('Starting bulk migration for video:', videoId);
-        const documents = await listDocuments(`citations_${videoId}`);
-
-        let migratedCount = 0;
-        for (const doc of documents) {
-            const data = convertFromFirestore(doc);
-            const docId = doc.name.split('/').pop();
-            
-            if (data.source && !data.citationTitle) {
-                const newData = {
-                    ...data,
-                    citationTitle: data.source
-                };
-                delete newData.source;
-
-                await firestoreRequest(`citations_${videoId}`, docId, 'PATCH', newData);
-                migratedCount++;
-            }
-        }
-        
-        console.log(`Migration complete. Migrated ${migratedCount} documents`);
-        return { success: true, migratedCount };
-    } catch (error) {
-        console.error('Error during bulk migration:', error);
-        return { success: false, error: error.message };
-    }
-}
-
 // Listen for messages from content script
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     console.log('Received message:', request);
@@ -244,10 +233,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         handleGetUserVotes(request.videoId, request.itemType).then(sendResponse);
         return true;
     }
-    if (request.type === 'migrateAllCitations') {
-        migrateAllCitations(request.videoId).then(sendResponse);
-        return true;
-    }
     if (request.type === 'deleteCitation') {
         handleDeleteCitation(request.citationId, request.videoId)
             .then(result => sendResponse(result))
@@ -270,7 +255,8 @@ async function handleAddCitation(data) {
             ...data,
             source: data.source || null, // Ensure source is explicitly set
             timestamp: new Date().toISOString(),
-            voteScore: 0
+            voteScore: 0,
+            ownerUid: (await getAuth()).uid
         };
         
         console.log('Processed citation data:', citation); // Debug log
@@ -291,24 +277,25 @@ async function handleGetCitations(videoId) {
         // List all documents in the video's citations collection
         const documents = await listDocuments(`citations_${videoId}`);
         
-        // Convert Firestore documents to regular objects and handle migration
-        const citations = await Promise.all(documents.map(async doc => {
+        const { firebaseAuth } = await chrome.storage.local.get('firebaseAuth');
+
+        // Convert Firestore documents to regular objects
+        const citations = documents.map(doc => {
             const data = convertFromFirestore(doc);
             const docId = doc.name.split('/').pop();
             
-            // Check if document needs migration (has 'source' instead of 'citationTitle')
+            // The oldest citations kept their title in 'source'
             if (data.source && !data.citationTitle) {
-                await migrateCitationData(videoId, docId, data);
-                // Update local data to use new field name
                 data.citationTitle = data.source;
                 delete data.source;
             }
 
             return {
                 ...data,
-                id: docId // last, so a stored "id" field can't replace the real one
+                id: docId, // after data, so a stored "id" field can't replace the real one
+                isOwn: !!firebaseAuth && data.ownerUid === firebaseAuth.uid
             };
-        }));
+        });
 
         // Sort by timestamp descending
         citations.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
@@ -326,7 +313,8 @@ async function handleAddRequest(data) {
         console.log('Adding request:', data);
         const request = {
             ...data,
-            voteScore: 0 // Initialize vote score
+            voteScore: 0, // Initialize vote score
+            ownerUid: (await getAuth()).uid
         };
         
         const result = await firestoreRequest(`requests_${data.videoId}`, null, 'POST', request);
@@ -444,14 +432,7 @@ async function handleDeleteCitation(citationId, videoId) {
     try {
         console.log('Deleting citation:', citationId, 'from video:', videoId);
         
-        // Only the author may delete. This guards the extension itself; the Firestore rules must
-        // enforce it too, because anyone can call the database directly.
-        const { youtubeUsername } = await chrome.storage.local.get('youtubeUsername');
-        const citation = convertFromFirestore(await firestoreRequest(`citations_${videoId}`, citationId));
-        if (!youtubeUsername || citation?.username !== youtubeUsername) {
-            throw new Error('You can only delete your own citations.');
-        }
-
+        // The database rules only allow this for the browser that added the citation.
         await firestoreRequest(`citations_${videoId}`, citationId, 'DELETE');
         
         console.log('Citation deleted successfully');
@@ -480,7 +461,8 @@ async function handleReportItem(data) {
             reason: data.reason,
             additionalInfo: data.additionalInfo || '',
             timestamp: new Date().toISOString(),
-            status: 'pending' // Initial status
+            status: 'pending', // Initial status
+            ownerUid: (await getAuth()).uid
         };
         
         // Add report to Firestore in the reports collection

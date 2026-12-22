@@ -195,32 +195,74 @@ test('voting on a missing item reports failure and stores no vote', async () => 
     assert.deepEqual(bg.firestore.listIds(CITATIONS), []);
 });
 
-test('the author can delete their own citation', async () => {
-    const bg = loadBackground({ storage: { youtubeUsername: 'alice' } });
-    const id = await addCitation(bg, { username: 'alice' });
+test('the browser that added a citation owns it and can delete it', async () => {
+    const bg = loadBackground();
+    const id = await addCitation(bg);
+    const { citations } = plain(await bg.send({ type: 'getCitations', videoId: VIDEO }));
+    assert.strictEqual(citations[0].isOwn, true);
 
     const result = plain(await bg.send({ type: 'deleteCitation', citationId: id, videoId: VIDEO }));
     assert.strictEqual(result.success, true);
     assert.deepEqual(bg.firestore.listIds(CITATIONS), []);
 });
 
-test('deleting someone else\'s citation fails and leaves it in place', async () => {
-    const bg = loadBackground({ storage: { youtubeUsername: 'alice' } });
-    const id = await addCitation(bg, { username: 'bob' });
+test('citations from other browsers, or without an owner, are not marked as own', async () => {
+    const bg = loadBackground();
+    await addCitation(bg);
+    bg.firestore.addDocument(CITATIONS, 'other', { citationTitle: { stringValue: 'x' }, ownerUid: { stringValue: 'someone' }, isOwn: { booleanValue: true } });
+    bg.firestore.addDocument(CITATIONS, 'old', { citationTitle: { stringValue: 'x' }, username: { stringValue: 'alice' } });
 
-    const result = plain(await bg.send({ type: 'deleteCitation', citationId: id, videoId: VIDEO }));
-    assert.strictEqual(result.success, false);
-    assert.strictEqual(result.error, 'You can only delete your own citations.');
-    assert.deepEqual(bg.firestore.listIds(CITATIONS), [id]);
+    const { citations } = plain(await bg.send({ type: 'getCitations', videoId: VIDEO }));
+    assert.strictEqual(citations.filter(citation => citation.isOwn).length, 1);
+    assert.strictEqual(citations.find(citation => citation.id === 'other').isOwn, false);
+    assert.strictEqual(citations.find(citation => citation.id === 'old').isOwn, false);
 });
 
-test('deleting a citation fails when no YouTube username is stored and leaves it in place', async () => {
+test('reading does not sign in, and never changes old citations', async () => {
     const bg = loadBackground();
-    const id = await addCitation(bg, { username: 'alice' });
+    bg.firestore.addDocument(CITATIONS, 'old', { source: { stringValue: 'Old title' } });
 
-    const result = plain(await bg.send({ type: 'deleteCitation', citationId: id, videoId: VIDEO }));
+    const { citations } = plain(await bg.send({ type: 'getCitations', videoId: VIDEO }));
+    assert.strictEqual(citations[0].citationTitle, 'Old title');
+    assert.strictEqual(citations[0].source, undefined);
+    assert.strictEqual(bg.firestore.signIns.signUp, 0);
+    assert.ok(bg.firestore.requests.every(request => request.method === 'GET'));
+});
+
+test('changes made at the same moment share one sign-in and carry its token', async () => {
+    const bg = loadBackground();
+    await Promise.all([addCitation(bg), addRequest(bg), addCitation(bg)]);
+
+    assert.strictEqual(bg.firestore.signIns.signUp, 1);
+    const changes = bg.firestore.requests.filter(request => request.method !== 'GET');
+    assert.ok(changes.length === 3 && changes.every(request => request.headers.Authorization === 'Bearer token1'));
+});
+
+function expiredSignIn() {
+    return { firebaseAuth: { uid: 'uid1', idToken: 'old', refreshToken: 'refresh', expiresAt: Date.now() - 1000 } };
+}
+
+test('an expired sign-in is renewed and keeps the same owner', async () => {
+    const bg = loadBackground({ storage: expiredSignIn() });
+    const id = await addCitation(bg);
+
+    assert.deepEqual(plain(bg.firestore.signIns), { signUp: 0, refresh: 1 });
+    assert.strictEqual(bg.firestore.getDocument(CITATIONS, id).ownerUid, 'uid1');
+    assert.strictEqual(bg.storage.firebaseAuth.idToken, 'refreshed');
+});
+
+test('a sign-in is only replaced when Firebase says it no longer exists', async () => {
+    const gone = loadBackground({ storage: expiredSignIn() });
+    gone.firestore.failRefreshWith('USER_NOT_FOUND');
+    await addCitation(gone);
+    assert.strictEqual(gone.firestore.signIns.signUp, 1);
+
+    const busy = loadBackground({ storage: expiredSignIn() });
+    busy.firestore.failRefreshWith('INTERNAL_ERROR');
+    const result = plain(await busy.send({ type: 'addCitation', data: citationData() }));
     assert.strictEqual(result.success, false);
-    assert.deepEqual(bg.firestore.listIds(CITATIONS), [id]);
+    assert.strictEqual(busy.firestore.signIns.signUp, 0);
+    assert.strictEqual(busy.storage.firebaseAuth.uid, 'uid1');
 });
 
 test('a report is saved with its item, reason and a pending status', async () => {

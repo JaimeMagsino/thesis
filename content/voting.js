@@ -16,6 +16,7 @@ async function handleVote(itemId, voteType, itemType = 'citation') {
     const reload = itemType === 'citation' ? loadCitations : loadCitationRequests;
     if (votesInProgress.has(itemId)) return;
     votesInProgress.add(itemId);
+    let undo = () => {};
 
     try {
         if (!(await getYouTubeUsername())) {
@@ -33,6 +34,7 @@ async function handleVote(itemId, voteType, itemType = 'citation') {
             : controls.querySelector('.downvote-btn').classList.contains('voted') ? 'down' : null;
         const next = previous === voteType ? null : voteType;
         const score = parseInt(controls.querySelector('.vote-score').textContent, 10) || 0;
+        undo = () => applyVoteToControls(controls, previous, score);
         applyVoteToControls(controls, next, score + value(next) - value(previous));
 
         const response = await sendToBackground({
@@ -41,6 +43,7 @@ async function handleVote(itemId, voteType, itemType = 'citation') {
         applyVoteToControls(controls, response.newVote, response.newScore);
     } catch (error) {
         console.error(`Error updating ${itemType} vote:`, error);
+        undo();
         showToast('Your vote could not be saved. Please try again.', 'error');
     } finally {
         votesInProgress.delete(itemId);
