@@ -1,0 +1,134 @@
+rules_version = '2';
+
+// Who may do what in the database.
+//
+// Editing this file changes nothing until it is published in the Firebase console:
+//   1. Authentication > Sign-in method: turn on Anonymous (only needed once).
+//   2. Firestore Database > Rules: paste this whole file and press Publish.
+// Test changes first with: npm run test:rules (needs Java)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Every browser with the extension signs in anonymously.
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isText(value, maxLength) {
+      return value is string && value.size() > 0 && value.size() <= maxLength;
+    }
+
+    function isTime(value) {
+      return value is string && value.matches('[0-9]{2}:[0-5][0-9]:[0-5][0-9]');
+    }
+
+    // A day of leeway for computers with a wrong clock.
+    function isRecent(value) {
+      return value is timestamp
+        && value > request.time - duration.value(1, 'd')
+        && value < request.time + duration.value(1, 'd');
+    }
+
+    // Must match the list in content/categories.js.
+    function isCategory(value) {
+      return value in [
+        'Statistics & Data',
+        'Quote / Misattribution',
+        'Historical Claim',
+        'Scientific Claim',
+        'Context / Methodology',
+        'Other',
+        'Uncategorized'
+      ];
+    }
+
+    // Checks shared by new citations and new requests.
+    function isValidItem(data) {
+      return data.ownerUid == request.auth.uid
+        && isText(data.username, 100)
+        && isTime(data.timestampStart)
+        && isTime(data.timestampEnd)
+        && data.timestampStart < data.timestampEnd
+        && isCategory(data.category)
+        && isRecent(data.dateAdded)
+        && data.voteScore == 0;
+    }
+
+    // A vote may only change the score, by 1, or by 2 when switching between up and down.
+    function isVote() {
+      let before = resource.data.get('voteScore', 0);
+      let after = request.resource.data.voteScore;
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voteScore'])
+        && after is int
+        && after - before >= -2
+        && after - before <= 2;
+    }
+
+    // Collections are named after the video: citations_<videoId>
+    match /{collection}/{id} {
+      function isCitations() {
+        return collection.matches('citations_[A-Za-z0-9_-]+');
+      }
+
+      function isRequests() {
+        return collection.matches('requests_[A-Za-z0-9_-]+');
+      }
+
+      function isValidCitation(data) {
+        let fields = ['videoId', 'citationTitle', 'source', 'description', 'username', 'category',
+          'timestampStart', 'timestampEnd', 'dateAdded', 'timestamp', 'voteScore', 'ownerUid'];
+        return data.keys().hasOnly(fields)
+          && data.keys().hasAll(fields)
+          && collection == 'citations_' + data.videoId
+          && isValidItem(data)
+          && isText(data.citationTitle, 300)
+          && isText(data.source, 2000)
+          && data.source.matches('https?://.+')
+          // Long enough for a response, which also contains the request it answers.
+          && isText(data.description, 11000)
+          && isRecent(data.timestamp);
+      }
+
+      function isValidRequest(data) {
+        let fields = ['videoId', 'title', 'reason', 'username', 'category',
+          'timestampStart', 'timestampEnd', 'dateAdded', 'voteScore', 'ownerUid'];
+        return data.keys().hasOnly(fields)
+          && data.keys().hasAll(fields)
+          && collection == 'requests_' + data.videoId
+          && isValidItem(data)
+          && isText(data.title, 300)
+          && isText(data.reason, 5000);
+      }
+
+      function isValidReport(data) {
+        let fields = ['videoId', 'itemId', 'itemType', 'reason', 'additionalInfo', 'timestamp', 'status', 'ownerUid'];
+        return data.keys().hasOnly(fields)
+          && data.keys().hasAll(fields)
+          && collection == 'reports_' + data.videoId
+          && data.ownerUid == request.auth.uid
+          && isText(data.itemId, 100)
+          && data.itemType in ['citation', 'request']
+          && data.reason in ['inappropriate_content', 'spam', 'misinformation', 'harassment', 'other']
+          && data.additionalInfo is string
+          && data.additionalInfo.size() <= 2000
+          && isRecent(data.timestamp)
+          && data.status == 'pending';
+      }
+
+      // Reports can't be read here, only in the Firebase console.
+      allow read: if isCitations() || isRequests();
+
+      allow create: if signedIn() && (
+        isValidCitation(request.resource.data)
+        || isValidRequest(request.resource.data)
+        || isValidReport(request.resource.data)
+      );
+
+      allow update: if signedIn() && (isCitations() || isRequests()) && isVote();
+
+      // Citations from before sign-in was added have no owner, so only the console can delete them.
+      allow delete: if signedIn() && isCitations()
+        && resource.data.get('ownerUid', null) == request.auth.uid;
+    }
+  }
+}

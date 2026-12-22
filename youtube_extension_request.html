@@ -11,7 +11,7 @@
     <form id="request-form">
         <div class="form-group">
             <label for="title">Title:</label>
-            <input type="text" id="title" name="title" placeholder="Enter title for citation request..." required>
+            <input type="text" id="title" name="title" maxlength="300" placeholder="Enter title for citation request..." required>
         </div>
 
         <div class="form-group">
@@ -26,7 +26,7 @@
 
         <div class="form-group">
             <label for="reason">Reason for Citation:</label>
-            <textarea id="reason" name="reason" placeholder="Enter reason for citation..." required></textarea>
+            <textarea id="reason" name="reason" maxlength="5000" placeholder="Enter reason for citation..." required></textarea>
         </div>
 
         <div class="form-group" id="anonymous-group" style="display: none;">

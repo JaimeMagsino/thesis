@@ -55,12 +55,14 @@ function toPlain(fields) {
     }));
 }
 
-// In-memory stand-in for the Firestore REST API. Only firestore.googleapis.com is answered.
+// In-memory stand-in for the Firestore REST API and anonymous sign-in. Nothing else is answered.
 function createFakeFirestore({ projectId = TEST_CONFIG.firebase.projectId, apiKey = TEST_CONFIG.firebase.apiKey } = {}) {
     const docPrefix = `projects/${projectId}/databases/(default)/documents`;
     const apiPrefix = `/v1/${docPrefix}`;
     const collections = new Map();
     const requests = [];
+    const signIns = { signUp: 0, refresh: 0 };
+    let refreshError = null;
     let idCounter = 0;
 
     function getCollection(name) {
@@ -155,13 +157,26 @@ function createFakeFirestore({ projectId = TEST_CONFIG.firebase.projectId, apiKe
 
     async function fetch(url, options = {}) {
         const parsed = new URL(String(url));
+        if (parsed.hostname === 'identitytoolkit.googleapis.com') {
+            signIns.signUp++;
+            return new FakeResponse(200, {
+                localId: `uid${signIns.signUp}`, idToken: `token${signIns.signUp}`, refreshToken: 'refresh', expiresIn: '3600'
+            });
+        }
+        if (parsed.hostname === 'securetoken.googleapis.com') {
+            signIns.refresh++;
+            if (refreshError) return new FakeResponse(400, { error: { message: refreshError } });
+            return new FakeResponse(200, {
+                user_id: 'uid1', id_token: 'refreshed', refresh_token: 'refresh', expires_in: '3600'
+            });
+        }
         if (parsed.hostname !== FIRESTORE_HOST) {
             throw new Error(`Unexpected network request to ${parsed.hostname}`);
         }
 
         const method = (options.method || 'GET').toUpperCase();
         const body = options.body ? JSON.parse(options.body) : undefined;
-        requests.push({ method, url: parsed.href, pathname: parsed.pathname, searchParams: parsed.searchParams, body });
+        requests.push({ method, url: parsed.href, pathname: parsed.pathname, searchParams: parsed.searchParams, body, headers: options.headers || {} });
 
         if (parsed.searchParams.get('key') !== apiKey) {
             return new FakeResponse(403, { error: { code: 403, message: 'API key not valid' } });
@@ -191,6 +206,13 @@ function createFakeFirestore({ projectId = TEST_CONFIG.firebase.projectId, apiKe
     return {
         fetch,
         requests,
+        signIns,
+        failRefreshWith(message) {
+            refreshError = message;
+        },
+        addDocument(collectionName, id, fields) {
+            getCollection(collectionName).set(id, clone(fields));
+        },
         getDocument(collectionName, id) {
             const fields = getCollection(collectionName).get(id);
             return fields ? toPlain(fields) : null;
@@ -283,14 +305,14 @@ function createSandbox(extra = {}) {
 }
 
 // Loads background.js in a sandbox with a fake Chrome API and an in-memory Firestore.
-function loadBackground({ storage = {} } = {}) {
+function loadBackground({ storage = {}, fetch, config = TEST_CONFIG } = {}) {
     const firestore = createFakeFirestore();
     const { chrome, messageListeners, data } = createChromeMock(storage);
     const context = vm.createContext(createSandbox({
         chrome,
-        config: clone(TEST_CONFIG),
+        config: clone(config),
         importScripts() {},
-        fetch: firestore.fetch,
+        fetch: fetch || firestore.fetch,
     }));
     vm.runInContext(readRepoFile('background.js'), context, { filename: 'background.js' });
     return {
